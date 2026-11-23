@@ -90,8 +90,6 @@ Both the kernel and user programs are `.bbx` files: a 6-byte header followed by 
 | 4 | 2 | Entry point (little-endian) |
 | 6 | … | Code and data, linked to run at load address + 6 |
 
-`tools/mkbbx.c` checks a header. Despite its name, it does not create one.
-
 ## Boot record (LBA 100)
 
 Written by `tools/mkbootrec.py` and read by the boot ROM:
