@@ -19,7 +19,7 @@
 ; puts_inline waits for ACIA_STATUS bit 1 (TX ready) and GPU_STATUS bit 0.
 ; ==========================================================================
 .setcpu "65C02"
-.include "./devices.s"
+.include "devices.s"
 
 ; ------ Commands ------
 CMD_READ 		= $01

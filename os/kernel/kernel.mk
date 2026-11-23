@@ -3,6 +3,9 @@ ROOT := ../..
 include $(ROOT)/common.mk
 
 BOOT_DIR    := ../boot
+OS_COMMON   := ../common
+# devices.s lives in os/common and is shared with the boot ROM
+OS_CA65_FLAGS := $(CA65_FLAGS) -I $(OS_COMMON)
 
 KERNEL_SRC  := ./src
 KERNEL_CFG  := kernel.cfg
@@ -29,16 +32,16 @@ all: $(KERNEL_BBX) $(BOOT_HEX) $(BOOT_REC_BIN)
 $(BUILD_DIR)/%.s: $(KERNEL_SRC)/%.c | $(BUILD_DIR)
 	$(CC65) $(CC65_FLAGS) -o $@ $<
 $(BUILD_DIR)/%.o: $(BUILD_DIR)/%.s | $(BUILD_DIR)
-	$(CA65) $(CA65_FLAGS) -o $@ $<
+	$(CA65) $(OS_CA65_FLAGS) -o $@ $<
 $(BUILD_DIR)/%.o: $(KERNEL_SRC)/%.s | $(BUILD_DIR)
-	$(CA65) $(CA65_FLAGS) -o $@ $<
+	$(CA65) $(OS_CA65_FLAGS) -o $@ $<
 
 $(KERNEL_BBX): $(KERNEL_OBJS) $(KERNEL_CFG)
 	# $(LD65) -C $(KERNEL_CFG) -o $@ $(KERNEL_OBJS) none.lib
 	$(LD65) -C $(KERNEL_CFG) -m $(BUILD_DIR)/kernel.map --dbgfile $(KERNEL_DBG) -o $@ $(KERNEL_OBJS) none.lib
 
 $(BUILD_DIR)/boot.o: $(BOOT_DIR)/boot.s | $(BUILD_DIR)
-	$(CA65) $(CA65_FLAGS) -o $@ $<
+	$(CA65) $(OS_CA65_FLAGS) -o $@ $<
 $(BOOT_BIN): $(BOOT_OBJS) $(BOOT_CFG)
 	$(LD65) -C $(BOOT_CFG) -m $(BUILD_DIR)/boot.map --dbgfile $(BOOT_DBG) -o $@ $(BOOT_OBJS)
 $(BOOT_HEX): $(BOOT_BIN)

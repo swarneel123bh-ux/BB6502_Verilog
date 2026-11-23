@@ -1,5 +1,5 @@
 // ==========================================================================
-// devices.h — I/O register addresses (C side; asm side is devices.s)
+// devices.h — I/O register addresses (C side; asm side is os/common/devices.s)
 // ==========================================================================
 #ifndef  DEVICES_H
 #define DEVICES_H

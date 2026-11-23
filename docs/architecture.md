@@ -74,6 +74,7 @@ rtl/
   verilog-65C02-microcode/   CPU core (submodule, branch bb6502 of the fork)
 os/
   boot/                 boot ROM: boot.s, boot.cfg
+  common/devices.s      I/O register addresses, shared by boot and kernel
   kernel/               kernel: src/*.c, src/*.s, kernel.cfg, kernel.mk
 user/                   user programs + syslib: src/, prog.cfg, prog.mk
 tools/

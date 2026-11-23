@@ -10,7 +10,7 @@
 .import restore_process
 .import do_preempt
 .import calc_proc_ptr
-.include "include/devices.s"
+.include "devices.s"
 .include "include/zp.s"
 
 .segment "CODE"

@@ -17,7 +17,7 @@
 .export do_preempt
 
 ; .import yield_rti
-.include "include/devices.s"
+.include "devices.s"
 .include "include/zp.s"
 
 ; Process states
