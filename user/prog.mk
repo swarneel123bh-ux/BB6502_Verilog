@@ -1,5 +1,5 @@
-# Destination: sw/prog/prog.mk  (user programs: hello.bbx, hello2.bbx, disktest.bbx, regtest.bbx + syslib)
-ROOT := ../..
+# Destination: user/prog.mk  (user programs: hello.bbx, hello2.bbx, disktest.bbx, regtest.bbx + syslib)
+ROOT := ..
 include $(ROOT)/common.mk
 PROG_SRC   := ./src
 PROG_CFG   := prog.cfg

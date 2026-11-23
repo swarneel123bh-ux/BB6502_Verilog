@@ -1,4 +1,4 @@
-# Destination: sw/kernel/kernel.mk  (OS: kernel.bbx + bootrom.hex + bootrec.bin)
+# Destination: os/kernel/kernel.mk  (OS: kernel.bbx + bootrom.hex + bootrec.bin)
 ROOT := ../..
 include $(ROOT)/common.mk
 

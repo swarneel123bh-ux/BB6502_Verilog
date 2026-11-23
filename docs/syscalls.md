@@ -2,7 +2,7 @@
 
 ## Syscall ABI
 
-A program calls the kernel by putting arguments in **its own zero page** and executing `BRK`, followed by one byte holding the syscall number. The user-side stubs are in `sw/prog/src/syslib.s`:
+A program calls the kernel by putting arguments in **its own zero page** and executing `BRK`, followed by one byte holding the syscall number. The user-side stubs are in `user/src/syslib.s`:
 
 ```asm
 _sys_puts:
@@ -51,7 +51,7 @@ The build checks itself:
 - ld65 reports "overflows memory area 'ZP'" if cc65's variables no longer fit between the block and `$FF`.
 
 Kernel side:
-1. `BRK` vectors through `$FFFE` → `brk_trampoline` → `brk_handler` (`sw/kernel/src/brk.s`), already in kernel mode.
+1. `BRK` vectors through `$FFFE` → `brk_trampoline` → `brk_handler` (`os/kernel/src/brk.s`), already in kernel mode.
 2. The handler finds the user's stack through `MMU_PPN0`, checks the B flag (BRK versus IRQ), and fetches the number byte (translating the user's PC to a physical address through the page table).
 3. It stores the number in the kernel's `$32`. Syscall 0 goes to `do_yield`; anything else goes to `syscall_dispatch()` (`syscalls.c`).
 4. Syscall code reads its arguments from the *user's* zero page through `u_zp()`. User pointers are translated with `u_ptr()`, using the page of the pointer's own address.
@@ -74,7 +74,7 @@ Addresses below are the defaults (`SYS_ABI_BASE` = `$30`).
 | 8 | `SYS_GETC_NB` | — | Kernel only, no user stub yet: `$40` = key, `$33` = 0, or `$33` = 1 if no key |
 | 9–11 | `OPEN_FAT`, `READ_FAT`, `PROCESS_CREATE` | — | Reserved: `ENOSYS` |
 
-Passing arguments from C: cc65's default `__fastcall__` convention puts the **last** argument in A/X and pushes the earlier ones onto cc65's software stack. The callee must remove them. So `sys_block_read(lba, buf)` stores A/X as `buf`, then calls `popax` to take `lba` off the stack. `sw/prog/src/disktest.c` tests this end to end: it reads sector 0 and checks for the `55 AA` signature.
+Passing arguments from C: cc65's default `__fastcall__` convention puts the **last** argument in A/X and pushes the earlier ones onto cc65's software stack. The callee must remove them. So `sys_block_read(lba, buf)` stores A/X as `buf`, then calls `popax` to take `lba` off the stack. `user/src/disktest.c` tests this end to end: it reads sector 0 and checks for the `55 AA` signature.
 
 Known problems:
 - **Block buffers can't cross pages.** A block buffer must not cross a 1 KB virtual page, because only the start address is translated. Align 512-byte buffers to 512 bytes to be safe.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Boot record format (LBA 100, read by sw/boot/boot.s):
+# Boot record format (LBA 100, read by os/boot/boot.s):
 #   +0  'BBBR'           magic
 #   +4  kernel_lba       u32 little-endian
 #   +8  kernel_nsec      u16 little-endian (sectors to load to $0200)

@@ -97,7 +97,7 @@ typedef struct {
 
 // Opcode Table — WDC 65C02
 // BRK is listed as 2 bytes because on BB6502 the byte after BRK is the
-// syscall number (see sw/kernel/src/brk.s); it is shown as BRK #$nn.
+// syscall number (see os/kernel/src/brk.s); it is shown as BRK #$nn.
 static const opcode_t optable[256] = {
 /* 00 */ {"BRK",AM_IMM,2},{"ORA",AM_INDX,2},{"NOP",AM_IMM,2},{"NOP",AM_IMP,1},
 /* 04 */ {"TSB",AM_ZP,2},{"ORA",AM_ZP,2},{"ASL",AM_ZP,2},{"RMB0",AM_ZP,2},

@@ -6,7 +6,7 @@
 |---|---|
 | `$0000-$7FFF` | **RAM, through the MMU**: 32 virtual pages of 1 KB (`VA[14:10]` = page number). Identity-mapped in kernel mode. |
 | `$8000-$80FF` | **I/O window** (see [hardware.md](hardware.md)). Never put code or data here. |
-| `$8100-$FFF7` | Boot ROM (`sw/boot/boot.s`; unused space is `$EA` = NOP) |
+| `$8100-$FFF7` | Boot ROM (`os/boot/boot.s`; unused space is `$EA` = NOP) |
 | `$FFF8-$FFF9` | `ret_user_mode` pointer (BB6502-specific; the kernel uses `JMP ($FFF8)`) |
 | `$FFFA-$FFFB` | NMI vector → `nmi_handler` (`RTI`) |
 | `$FFFC-$FFFD` | RESET vector → `reset` |

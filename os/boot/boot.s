@@ -35,7 +35,7 @@ ZP_LBA 				= $04			; 4 bytes
 
 ; Persistent ZP (basically using the same addr everywhere)
 ; Not used by the boot ROM itself; kept to document the kernel's slots
-; (the kernel's own definitions are in sw/kernel/src/include/zp.s, and
+; (the kernel's own definitions are in os/kernel/src/include/zp.s, and
 ; ZP_CURR_PROC_MMU_PPN0 is not used anywhere).
 ZP_CURR_PROC_PTR      = $51
 ZP_CURR_PROC_MMU_PPN0 = $53

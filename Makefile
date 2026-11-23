@@ -10,7 +10,7 @@
 #   make run-dbg    like run, but the simulation runs under the debugger in
 #                   this terminal (see docs/debugger.md)
 #   make clean      remove build/
-# Sub-makefiles: rtl/rtl.mk, sw/kernel/kernel.mk, sw/prog/prog.mk; shared
+# Sub-makefiles: rtl/rtl.mk, os/kernel/kernel.mk, user/prog.mk; shared
 # settings (tools, flags, disk LBAs, file names) are in common.mk.
 ROOT := .
 include $(ROOT)/common.mk
@@ -31,13 +31,13 @@ DBG_SYMS := +dbg_sym=$(BOOT_DBG) +dbg_sym=$(KERNEL_DBG) +dbg_sym=$(PROG_DBG)
 DBG_LOG  := $(BUILD_DIR)/sim_dbg.log
 
 kernel:
-	$(MAKE) -C sw/kernel -f kernel.mk
+	$(MAKE) -C os/kernel -f kernel.mk
 
 prog:
-	$(MAKE) -C sw/prog -f prog.mk
+	$(MAKE) -C user -f prog.mk
 
 syslib:
-	$(MAKE) -C sw/prog -f prog.mk syslib
+	$(MAKE) -C user -f prog.mk syslib
 
 $(DISK_IMG): kernel prog $(shell find $(DISK_DIR) -type f 2>/dev/null) | $(BUILD_DIR)
 	@echo "Building disk image..."

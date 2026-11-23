@@ -7,19 +7,19 @@
 | `Makefile` | Entry point: `all`, `run`, `debug`, `run-dbg`, `clean`, and the disk image |
 | `common.mk` | Shared settings: tool names, flags, disk LBAs, output file names. Included by every makefile. |
 | `rtl/rtl.mk` | `sim` → `build/sim/obj/Vtb`, `gpu` → `build/gpu`, `dbg` → `build/dbgsim/obj/Vtb` (all Verilator) |
-| `sw/kernel/kernel.mk` | Kernel → `build/kernel.bbx`, boot ROM → `build/bootrom.bin/.hex`, boot record → `build/bootrec.bin` |
-| `sw/prog/prog.mk` | User programs → `build/hello.bbx`, `build/hello2.bbx`, `build/disktest.bbx` |
+| `os/kernel/kernel.mk` | Kernel → `build/kernel.bbx`, boot ROM → `build/bootrom.bin/.hex`, boot record → `build/bootrec.bin` |
+| `user/prog.mk` | User programs → `build/hello.bbx`, `build/hello2.bbx`, `build/disktest.bbx` |
 
 Everything goes to `build/`, which is git-ignored.
 
 ## Pipeline
 
 ```
-sw/kernel/src/*.c ─cc65─► build/*.s ─ca65─► build/*.o ┐
-sw/kernel/src/*.s ─────────────────ca65─► build/*.o ──┴─ld65 kernel.cfg─► kernel.bbx (+ kernel.map, kernel.dbg)
-sw/boot/boot.s ────────────────────ca65─► boot.o ─────ld65 boot.cfg─► bootrom.bin ─hexdump─► bootrom.hex
+os/kernel/src/*.c ─cc65─► build/*.s ─ca65─► build/*.o ┐
+os/kernel/src/*.s ─────────────────ca65─► build/*.o ──┴─ld65 kernel.cfg─► kernel.bbx (+ kernel.map, kernel.dbg)
+os/boot/boot.s ────────────────────ca65─► boot.o ─────ld65 boot.cfg─► bootrom.bin ─hexdump─► bootrom.hex
 kernel.bbx size ─mkbootrec.py─► bootrec.bin
-sw/prog/src/*.c,*.s ─cc65/ca65─► prog_*.o ─ld65 prog.cfg─► hello.bbx, hello2.bbx, disktest.bbx (+ .dbg)
+user/src/*.c,*.s ─cc65/ca65─► prog_*.o ─ld65 prog.cfg─► hello.bbx, hello2.bbx, disktest.bbx (+ .dbg)
 
 dd 1.44 MB zeros ─mformat -F─► FAT32 ─mcopy disk/*─► ─dd bootrec @100, kernel @101, hello @200, hello2 @210, disktest @220, regtest @230─► disk.img
 
@@ -46,9 +46,9 @@ tools/gpu.c ─cc (SDL2, SDL2_ttf)─► gpu
 
 | Config | Places |
 |---|---|
-| `sw/boot/boot.cfg` | ROM from `$8100` (NOP-filled) and vectors at `$FFF8-$FFFF` |
-| `sw/kernel/kernel.cfg` | Zero page `$00-$1F`, BBX header at `$0200`, code and data at `$0206-$0FFF` (filled, so `kernel.bbx` is always 3584 bytes). Kernel-only BSS (process table, disk buffer) lives in `KHIGH` at `$7000-$7CFF`, which is not part of the image. |
-| `sw/prog/prog.cfg` | Syscall ABI block (position and size from `common.mk`), cc65 zero page right after it up to `$FF`, header at `$1000`, program from `$1006` |
+| `os/boot/boot.cfg` | ROM from `$8100` (NOP-filled) and vectors at `$FFF8-$FFFF` |
+| `os/kernel/kernel.cfg` | Zero page `$00-$1F`, BBX header at `$0200`, code and data at `$0206-$0FFF` (filled, so `kernel.bbx` is always 3584 bytes). Kernel-only BSS (process table, disk buffer) lives in `KHIGH` at `$7000-$7CFF`, which is not part of the image. |
+| `user/prog.cfg` | Syscall ABI block (position and size from `common.mk`), cc65 zero page right after it up to `$FF`, header at `$1000`, program from `$1006` |
 
 ## Disk LBAs
 
@@ -62,7 +62,7 @@ Set in `common.mk`:
 | `PROG2_LBA` | 210 |
 | `PROG3_LBA` | 220 (`disktest`) |
 
-The boot ROM hardcodes LBA 100 (`BOOT_REC_LBA` in `boot.s`). The program LBAs are also hardcoded in `sw/kernel/src/main.c`. Keep all three in sync.
+The boot ROM hardcodes LBA 100 (`BOOT_REC_LBA` in `boot.s`). The program LBAs are also hardcoded in `os/kernel/src/main.c`. Keep all three in sync.
 
 ## Gotchas
 

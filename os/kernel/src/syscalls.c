@@ -26,7 +26,7 @@
 #define SYS_NUM       (*(volatile uint8_t*)0x32)
 
 // ABI slot addresses within the USER's zero page. SYS_ABI_BASE comes from
-// common.mk (cc65 -D); the offsets must match sw/prog/src/syslib.s.
+// common.mk (cc65 -D); the offsets must match user/src/syslib.s.
 #ifndef SYS_ABI_BASE
 #error "SYS_ABI_BASE not defined: build through the Makefile (common.mk)"
 #endif

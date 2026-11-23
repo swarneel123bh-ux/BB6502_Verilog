@@ -1,6 +1,6 @@
 # Timers
 
-The timer block (`rtl/timer6502.v`) has four independent channels. Each channel raises a sticky pending flag once per programmed period. Any pending flag that is enabled drives the CPU's IRQ line. The software side is in `sw/kernel/src/brk.s` (the IRQ path and the handlers) and `sw/kernel/src/main.c` (setup).
+The timer block (`rtl/timer6502.v`) has four independent channels. Each channel raises a sticky pending flag once per programmed period. Any pending flag that is enabled drives the CPU's IRQ line. The software side is in `os/kernel/src/brk.s` (the IRQ path and the handlers) and `os/kernel/src/main.c` (setup).
 
 ## Registers
 
@@ -36,7 +36,7 @@ The clock constant is `CLK_HZ = 1_000_000` (set in `rtl/tb.v`, matching the 1 MH
 
 ## Setup from C
 
-`sw/kernel/src/main.c` has the setup macros:
+`os/kernel/src/main.c` has the setup macros:
 
 - `TIMER_SET_MS(ch, ms)` runs channel `ch` every `ms` milliseconds. It clears that channel's mode bit and writes the config.
 - `TIMER_SET_HZ(ch, hz)` runs channel `ch` `hz` times per second. It sets the channel's mode bit, clamps `hz` to `TIMER_MAX_HZ`, and writes the config.

@@ -20,7 +20,7 @@
 
 ; These are STILL in program zp (user mode, not in real hardware zp).
 ; SYS_ABI_BASE / SYS_ABI_SIZE come from common.mk (ca65 -D); the offsets
-; must match the OFF_* defines in sw/kernel/src/syscalls.c.
+; must match the OFF_* defines in os/kernel/src/syscalls.c.
 SYS_NUM_PTR   = SYS_ABI_BASE + $00   ; (unused on the user side)
 SYS_NUM				= SYS_ABI_BASE + $02   ; (unused on the user side)
 SYS_RET       = SYS_ABI_BASE + $03

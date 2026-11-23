@@ -72,14 +72,14 @@ rtl/
   rtl.mk                builds the sim and debugger (Verilator), gpu
   dbg/                  debugger (ncurses UI and Verilator glue)
   verilog-65C02-microcode/   CPU core (submodule, branch bb6502 of the fork)
-sw/
-  boot/                 boot ROM: boot.s, boot.cfg, devices.s
+os/
+  boot/                 boot ROM: boot.s, boot.cfg
   kernel/               kernel: src/*.c, src/*.s, kernel.cfg, kernel.mk
-  prog/                 user programs + syslib: src/, prog.cfg, prog.mk
+user/                   user programs + syslib: src/, prog.cfg, prog.mk
 tools/
   gpu.c                 SDL monitor
   mkbootrec.py          writes the boot record
-  mkbbx.c, hxdmp.py     small helpers (not used by the build)
+  hxdmp.py              hex dump helper (not used by the build)
 docs/                   these pages
 build/                  everything generated (git-ignored)
 ```

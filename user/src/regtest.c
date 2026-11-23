@@ -9,10 +9,10 @@
 // disturb the registers in between.
 //
 // This program is NOT built with -Oir: cc65's optimizer drops the register
-// loads that come before the jsr in the yield round (see sw/prog/prog.mk).
+// loads that come before the jsr in the yield round (see user/prog.mk).
 //
 // Every 100 rounds it prints one line with the counts and any failures.
-// To run it instead of hello2, spawn it in sw/kernel/src/main.c
+// To run it instead of hello2, spawn it in os/kernel/src/main.c
 // (see the comment there).
 // ==========================================================================
 #include "include/syslib.h"

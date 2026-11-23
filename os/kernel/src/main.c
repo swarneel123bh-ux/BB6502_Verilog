@@ -103,7 +103,7 @@ int main(void) {
   // hello2.c (lba 210) is replaced by the register test (regtest.c, 3 sectors, lba 230).
   // regtest takes blocks 3-5 and disktest uses block 5, so the two overlap physically.
   // This runs correctly today, but processes are not isolated until the page allocator
-  // lands (see sw/kernel/src/proc.c, "Known limitation"). Moving disktest to block 6
+  // lands (see os/kernel/src/proc.c, "Known limitation"). Moving disktest to block 6
   // hung the boot: disktest's buffer maps onto the kernel's process table (block 7).
   k_print("Loading regtest.c\r\n");
   spawn_bbx(230, 3, 3);    // regtest.c at lba 230

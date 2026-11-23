@@ -1,6 +1,6 @@
 # Processes and cooperative multitasking
 
-Source: `sw/kernel/src/proc.c`, `yield.s`, `include/proc.h`.
+Source: `os/kernel/src/proc.c`, `yield.s`, `include/proc.h`.
 
 ## Process table
 
@@ -73,7 +73,7 @@ The preempt and yield cost is almost all the page-table save and restore. Syscal
 
 ## Register test
 
-`sw/prog/src/regtest.c` checks that A, X and Y survive a switch. It is on the disk at LBA 230 (`regtest.bbx`), but `main.c` spawns it in place of `hello2`. To go back to `hello2`, swap the two spawn lines (see the comment in `main.c`).
+`user/src/regtest.c` checks that A, X and Y survive a switch. It is on the disk at LBA 230 (`regtest.bbx`), but `main.c` spawns it in place of `hello2`. To go back to `hello2`, swap the two spawn lines (see the comment in `main.c`).
 
 Each round loads A=`$A5`, X=`$5A`, Y=`$3C`, then either calls `sys_yield` (yield rounds) or runs a delay loop (preempt rounds, which timer 0 can interrupt). The registers are stored straight after, and any mismatch is counted. It prints a line every 100 rounds:
 
