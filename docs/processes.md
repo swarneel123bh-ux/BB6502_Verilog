@@ -68,7 +68,7 @@ The preempt and yield cost is almost all the page-table save and restore. Syscal
 
 - At most 4 processes. `spawn_bbx` refuses more.
 - `sys_exit` halts the whole machine. Exited processes are never reclaimed.
-- No isolation. `base + k` wraps around, and every user page is accessible and writable (see [memory-map.md](memory-map.md#physical-ram-32-kb--32-pages-of-1-kb)). `main.c` gives regtest blocks 3–5 and disktest block 5, so the two overlap in physical RAM. They run correctly today, but this is luck, not isolation. Moving disktest to block 6 hung the boot, and the cause is not known yet.
+- No isolation. `base + k` wraps around, and every user page is accessible and writable (see [memory-map.md](memory-map.md#physical-ram-32-kb--32-pages-of-1-kb)). `main.c` gives regtest blocks 3–5 and disktest block 5, so the two overlap in physical RAM. They run correctly today, but this is luck, not isolation. Moving disktest to block 6 hung the boot: its buffer sits at virtual `$118A`, which maps to physical block 7, where the kernel keeps its process table and disk buffer. The 512-byte disk read overwrote the process table. Only the page allocator can fix this, by mapping each process only onto frames it owns.
 - The kernel decides what to load in `main.c`, by fixed sector number. There is no shell and no loading by file name yet.
 
 ## Register test

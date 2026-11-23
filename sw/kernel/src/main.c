@@ -104,7 +104,7 @@ int main(void) {
   // regtest takes blocks 3-5 and disktest uses block 5, so the two overlap physically.
   // This runs correctly today, but processes are not isolated until the page allocator
   // lands (see sw/kernel/src/proc.c, "Known limitation"). Moving disktest to block 6
-  // hung the boot; that is not explained yet.
+  // hung the boot: disktest's buffer maps onto the kernel's process table (block 7).
   k_print("Loading regtest.c\r\n");
   spawn_bbx(230, 3, 3);    // regtest.c at lba 230
   k_print("Loading disktest.c\r\n");

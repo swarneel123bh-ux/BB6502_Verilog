@@ -54,7 +54,7 @@ The macros are the only supported way to set the timers. Writing `TIMER_CTL` wit
 
 ## The 100 Hz clamp
 
-`TIMER_MAX_HZ` is 100. It is still in place. The costs measured in [processes.md](processes.md) are about 140 clocks for a timer 1–3 fast return and about 1,900 clocks for a timer 0 preempt or yield. A timer 1–3 at 1 kHz would spend about 14% of the CPU on its fast return, which should leave the process room to run. That has not been tested yet, so the clamp stays until it is.
+`TIMER_MAX_HZ` is 100. It is still in place. The costs measured in [processes.md](processes.md) are about 140 clocks for a timer 1–3 fast return and about 1,900 clocks for a timer 0 preempt or yield. A 1 kHz test (timer 1 in Hz mode, clamp raised to 1000) did not work. The timer line rose about 13,700 times in 20 simulated seconds, but the CPU took only 398 of those interrupts. The line stayed asserted for about 58% of all clocks, so each interrupt waited about 850 clocks. The cause is IRQs masked during kernel syscalls, mostly the ACIA wait in `k_putc` (about 87 clocks per character), not the handler cost. The clamp stays at 100 Hz until that is fixed.
 
 The clamp is only for Hz channels. ms channels are not limited by it.
 
