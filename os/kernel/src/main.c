@@ -21,6 +21,9 @@
 #define ZP_TIMER_INT_COUNT3 ((volatile uint8_t*) 0x0067) 				// subroutine
 #define ZP_PREEMPT_PENDING ((volatile uint8_t*) 0x0068)				// set by the timer-0 IRQ (brk.s), cleared when it is handled
 
+// _nmi_handler
+extern void nmi_handler(void);
+
 // _brk_handler
 // Kernel must install its address at $00FE/$00FF after boot: the IRQ/BRK
 // vector ($FFFE, in ROM) points at brk_trampoline, which does JMP ($00FE).
@@ -66,6 +69,10 @@ int main(void) {
 	// Install the brk_handler
 	*(uint8_t*)0xFE = (uint8_t)((uint16_t)brk_handler);				// LOW BYTE
 	*(uint8_t*)0xFF = (uint8_t)((uint16_t)brk_handler >> 8);	// HIGH BYTE
+
+	// Install the nmi_handler (MMU faults; the ROM's nmi_trampoline jumps through $FC/$FD)
+	*(uint8_t*)0xFC = (uint8_t)((uint16_t)nmi_handler);
+	*(uint8_t*)0xFD = (uint8_t)((uint16_t)nmi_handler >> 8);
 
   // Start from an identity page table (kernel mode doesn't translate at all;
   // this only gives the MMU sane contents until a process is loaded)

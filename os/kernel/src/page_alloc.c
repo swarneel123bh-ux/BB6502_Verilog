@@ -61,18 +61,25 @@ uint8_t alloc_page(PROCESS *proc) {
 }
 
 uint8_t free_pages(PROCESS *proc) {
-	uint32_t mask = 0x00000010;
+	uint32_t mask;
 	uint8_t page_number = 0;
 	uint8_t i;
 
+	// Clear the ubits and wbits
+	proc->mmu_ubits = 0;
+	proc->mmu_wbits = 0;
+
 	for (i = 0; i < 32; i ++) {
 		page_number = proc->mmu_ppn_table[i];
-		mask <<= page_number;
+		if (page_number == 0) continue;
+		mask = (uint32_t) 1 << page_number;
+
 		if (!(kern_page_map & mask)) {	// Page isnt set but process claims it is
 			// Something has gone very wrong, panic and die
 			// kernel_panic();
 			return FAILURE;
 		}
+
 		kern_page_map &= ~(mask);
 	}
 

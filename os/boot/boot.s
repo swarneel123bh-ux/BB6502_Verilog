@@ -11,7 +11,8 @@
 ; It also provides the fixed vectors the kernel relies on:
 ;   $FFF8 ret_user_mode   STZ MMU_CTRL + RTI: drop to user mode and
 ;                         resume a process from its own stack
-;   $FFFA nmi_handler     MMU page fault: print a message and reboot
+;   $FFFA nmi_trampoline  jumps through $FC/$FD (MMU faults; kernel's handler,
+;                         or early_nmi = reboot until the kernel installs one)
 ;   $FFFC reset
 ;   $FFFE brk_trampoline  JMP ($00FE): BRK/IRQ go to the handler the
 ;                         kernel installed in zero page
@@ -45,7 +46,7 @@ STAGE_ADDR		= $0200		; KERNEL MUST BE LOADED AT THIS ADDRESS
 
 .segment "VECTORS"
 				.word ret_user_mode									; $FFF8
-				.word nmi_handler										; $FFFA
+				.word nmi_trampoline								; $FFFA
 				.word reset													; $FFFC
 				.word brk_trampoline								; $FFFE
 
@@ -54,14 +55,6 @@ ret_user_mode:
 				stz MMU_CTRL	; Reset to user mode (this runs without translation because in kernel mode)
 				rti						; fetched from ROM (never translated), but the MMU is in user mode
 											; now, so its stack pulls go through ppn[0]: it pops the PROCESS's frame
-; MMU page fault (a refused access, see mmu6502.v). Report it and reboot.
-; The faulting process's stack is not ours, so start from a fresh SP.
-nmi_handler:
-				ldx #$ff
-				txs
-				jsr puts_inline
-				.byte "[mmu] page fault, rebooting", $0d, $0a, 0
-				jmp reset
 
 irq_handler:					; (unused label: IRQ shares the BRK vector, brk_trampoline)
 				rti
@@ -78,6 +71,12 @@ reset:
 				sta $FE						; brk_handler needs to go into $FF/$FE
 				lda #>early_brk
 				sta $FF
+
+				; Default NMI (MMU fault) handler, until the kernel installs its own
+				lda #<early_nmi
+				sta $FC
+				lda #>early_nmi
+				sta $FD
 
 				jsr puts_inline
 				.byte "BB6502 boot ROM", $0d, $0a, 0
@@ -307,6 +306,20 @@ puts_inline:
 
 halt:
 				bra halt
+
+; ============================================================
+;  NMI trampoline: jumps through user-supplied vector at $FC/$FD.
+;  Kernel writes its real handler address here at boot.
+;
+; NOTE: The vector fetch has already switched the MMU to kernel mode
+; (VPB), so ($00FC) reads the KERNEL's zero page, not the process's.
+; ============================================================
+nmi_trampoline:
+				jmp ($00FC)
+
+; Default NMI handler: reboot. The kernel replaces this at boot (main.c).
+early_nmi:
+				jmp reset
 
 ; ============================================================
 ;  BRK trampoline: jumps through user-supplied vector at $FE/$FF.

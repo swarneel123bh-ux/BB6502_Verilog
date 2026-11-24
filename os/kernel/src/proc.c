@@ -19,8 +19,6 @@
 #include <stdint.h>
 #include "include/proc.h"
 #include "include/kernel.h"
-#include "include/block.h"
-#include "include/fastmem.h"
 #include "include/devices.h"
 #include "include/page_alloc.h"
 
@@ -32,6 +30,14 @@ uint8_t plist_idx;
 PROCESS plist[4];                 // 4 x 64 B
 uint8_t block_buf[512];           // shared disk buffer (was two separate 512B bufs)
 #pragma bss-name (pop)
+
+void mark_curr_proc_dead(void) {
+	plist[plist_idx].state = PROC_STATE_KILLED;
+	k_print("Killed process ");
+	k_puthex(plist_idx);
+	k_print("\n");
+	return;
+}
 
 void schedule_process(void) {
   uint8_t i, idx;

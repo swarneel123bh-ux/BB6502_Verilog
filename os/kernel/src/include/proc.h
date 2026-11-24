@@ -10,6 +10,7 @@
 #define PROC_STATE_EXITED 	0
 #define PROC_STATE_WAITING 	1
 #define PROC_STATE_RUNNING 	2
+#define PROC_STATE_KILLED		3
 // NEED TO ADD MORE STATES FOR MULTITASKING
 
 #define PROC_NAME_MAX 8
@@ -39,6 +40,8 @@ void dispatch_current_process(void);
 uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base);
 void schedule_process(void);	// For now, unused
 extern void sched_start(void);
+void mark_curr_proc_dead(void);	// proc.c: state -> KILLED, prints the process index
+void mark_curr_proc_dead(void);
 // void process_set_current(uint8_t index);
 // Assembly functions
 //extern void process_save(PROCESS* p);
