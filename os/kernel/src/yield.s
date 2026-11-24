@@ -34,6 +34,8 @@ PROC_SIZE_SHIFT     = 6     ; sizeof(PROCESS) = 1 << 6 = 64
 PROC_OFF_A					= 46
 PROC_OFF_X					= 47
 PROC_OFF_Y					= 48
+PROC_OFF_UBITS			= 49
+PROC_OFF_WBITS			= 53
 
 ; yield_rti address, so that we can simply jump (is in ROM)
 yield_rti = $FFF8
@@ -55,6 +57,41 @@ loop:
 				inx
 				cpx #MMU_NPAGES
 				bne loop
+
+				; Load the 4 ubits bytes
+				ldy #PROC_OFF_UBITS
+				ldx #0
+				lda MMU_UBITS,x
+				sta (ZP_CURR_PROC_PTR),y
+				inx
+				iny
+				lda MMU_UBITS,x
+				sta (ZP_CURR_PROC_PTR),y
+				inx
+				iny
+				lda MMU_UBITS,x
+				sta (ZP_CURR_PROC_PTR),y
+				inx
+				iny
+				lda MMU_UBITS,x
+				sta (ZP_CURR_PROC_PTR),y
+				; Load the 4 wbits bytes
+				ldx #0
+				ldy #PROC_OFF_WBITS
+				lda MMU_WBITS,x
+				sta (ZP_CURR_PROC_PTR),y
+				inx
+				iny
+				lda MMU_WBITS,x
+				sta (ZP_CURR_PROC_PTR),y
+				inx
+				iny
+				lda MMU_WBITS,x
+				sta (ZP_CURR_PROC_PTR),y
+				inx
+				iny
+				lda MMU_WBITS,x
+				sta (ZP_CURR_PROC_PTR),y
 .endmacro
 
 
@@ -65,16 +102,51 @@ loop:
 ; stack page at that process's SP. Clobbers A, X, Y.
 ; ----------------------------------------------------------------
 .macro RESTORE_PPN
-  .local loop
-  ldy #PROC_OFF_PPN0
-  ldx #0
+  		.local loop
+  		ldy #PROC_OFF_PPN0
+  		ldx #0
 loop:
-  lda (ZP_CURR_PROC_PTR),y
-  sta MMU_PPN0,x
-  iny
-  inx
-  cpx #MMU_NPAGES
-  bne loop
+  		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_PPN0,x
+  		iny
+  		inx
+  		cpx #MMU_NPAGES
+  		bne loop
+
+  		; Restore the ubits
+  		ldy #PROC_OFF_UBITS
+  		ldx #0
+    	lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_UBITS,x
+  		iny
+  		inx
+   		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_UBITS,x
+  		iny
+  		inx
+   		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_UBITS,x
+  		iny
+  		inx
+   		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_UBITS,x
+  		; Restore the wbits
+  		ldy #PROC_OFF_WBITS
+  		ldx #0
+   		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_WBITS,x
+  		iny
+  		inx
+  		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_WBITS,x
+  		iny
+  		inx
+  		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_WBITS,x
+  		iny
+  		inx
+  		lda (ZP_CURR_PROC_PTR),y
+  		sta MMU_WBITS,x
 .endmacro
 
 .segment "CODE"
@@ -223,26 +295,21 @@ calc_proc_ptr:
 ; Later will start the main shell
 .export _sched_start
 _sched_start:
-  stz _plist_idx
-  ; let user reach all 32 virtual pages (4 permission bytes each)
-  lda #$ff
-  ldx #3
-@open_all:
-  sta MMU_UBITS,x
-  sta MMU_WBITS,x
-  dex
-  bpl @open_all
+  		stz _plist_idx
+  		; let user reach all 32 virtual pages (4 permission bytes each)
+  		lda #$ff
+  		ldx #3
 
-  jsr calc_proc_ptr       ; ZP_CURR_PROC_PTR = &plist[0]
+  		jsr calc_proc_ptr       ; ZP_CURR_PROC_PTR = &plist[0]
 
-  ldy #PROC_OFF_STATE
-  lda #PROC_STATE_RUNNING
-  sta (ZP_CURR_PROC_PTR),y
-  ldy #PROC_OFF_SP
-  lda (ZP_CURR_PROC_PTR),y
-  tax
-  txs
+  		ldy #PROC_OFF_STATE
+  		lda #PROC_STATE_RUNNING
+  		sta (ZP_CURR_PROC_PTR),y
+  		ldy #PROC_OFF_SP
+  		lda (ZP_CURR_PROC_PTR),y
+  		tax
+  		txs
 
-  ; Load the mmu ppns
-  RESTORE_PPN
-  jmp (RET_USER_MODE)
+  		; Load the mmu ppns
+  		RESTORE_PPN
+  		jmp (RET_USER_MODE)

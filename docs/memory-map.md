@@ -37,8 +37,8 @@ Everything else in the window reads as `$FF` and ignores writes.
 
 | Physical pages | Range | Used by |
 |---|---|---|
-| 0–3 | `$0000-$0FFF` | **Kernel**: zero page (`$00-$1F` cc65, `$30-$55` fixed slots, `$FE/$FF` BRK handler pointer), stack `$0100`, kernel code and data `$0200-$0D18` (the image is padded to `$0FFF`, so `$0D19-$0FFF` is currently free). |
-| 4–11 | `$1000-$2FFF` | `hello` (base 1) |
+| 0–7 | `$0000-$1FFF` | **Kernel**: zero page (`$00-$1F` cc65, `$30-$55` fixed slots, `$FE/$FF` BRK handler pointer), stack `$0100`, kernel code and data `$0200-` (the image is padded to `$1FFF`, 8 KB). |
+| 8–11 | `$2000-$2FFF` | Free for user programs (allocator; the old `base` layout below no longer applies) |
 | 12–19 | `$3000-$4FFF` | `hello2` (base 3) |
 | 20–27 | `$5000-$6FFF` | `disktest` (base 5) |
 | 28–31 | `$7000-$7FFF` | **Kernel high page** (`KHIGH` in `kernel.cfg`): process table `plist` at `$7000`, disk buffer `block_buf` at `$7100`, and the kernel's cc65 C stack growing down from `$7EFF` |
@@ -56,9 +56,9 @@ One collision already happens:
 |---|---|
 | `$0000-$00FF` | Its own zero page: syscall ABI block at `$30-$40`, then cc65's variables from `$41` (both positions derived from `common.mk`, see [syscalls.md](syscalls.md#syscall-abi)) |
 | `$0100-$01FF` | Its own hardware stack (starts at `SP=$FC` with an RTI frame built by `spawn_bbx`) |
-| `$1000-$1005` | BBX header |
-| `$1006-` | Code, read-only data, data, BSS |
-| `$7EFF` down | cc65 software stack |
+| `$1000-$1007` | BBX header: `'BX'`, load address, entry point, stack top (the kernel writes the stack top at load time) |
+| `$1008-` | Code, read-only data, data, BSS |
+| just below the stack top | cc65 software stack, growing down from the top of the program's last page (512 bytes reserved, see `PROG_STACK_BYTES` in `page_alloc.h`) |
 
 ## Disk image (`build/disk.img`, 1.44 MB, 2880 sectors of 512 bytes)
 

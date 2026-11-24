@@ -11,7 +11,7 @@
 ; It also provides the fixed vectors the kernel relies on:
 ;   $FFF8 ret_user_mode   STZ MMU_CTRL + RTI: drop to user mode and
 ;                         resume a process from its own stack
-;   $FFFA nmi_handler     RTI (MMU faults arrive as NMI; ignored for now)
+;   $FFFA nmi_handler     MMU page fault: print a message and reboot
 ;   $FFFC reset
 ;   $FFFE brk_trampoline  JMP ($00FE): BRK/IRQ go to the handler the
 ;                         kernel installed in zero page
@@ -54,7 +54,15 @@ ret_user_mode:
 				stz MMU_CTRL	; Reset to user mode (this runs without translation because in kernel mode)
 				rti						; fetched from ROM (never translated), but the MMU is in user mode
 											; now, so its stack pulls go through ppn[0]: it pops the PROCESS's frame
+; MMU page fault (a refused access, see mmu6502.v). Report it and reboot.
+; The faulting process's stack is not ours, so start from a fresh SP.
 nmi_handler:
+				ldx #$ff
+				txs
+				jsr puts_inline
+				.byte "[mmu] page fault, rebooting", $0d, $0a, 0
+				jmp reset
+
 irq_handler:					; (unused label: IRQ shares the BRK vector, brk_trampoline)
 				rti
 

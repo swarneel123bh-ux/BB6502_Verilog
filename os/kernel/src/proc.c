@@ -22,6 +22,7 @@
 #include "include/block.h"
 #include "include/fastmem.h"
 #include "include/devices.h"
+#include "include/page_alloc.h"
 
 uint8_t nprocs;
 uint8_t plist_idx;
@@ -45,9 +46,10 @@ void schedule_process(void) {
 
 uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
   PROCESS *p;
-  uint16_t b, entry, virt_addr, phys;
+  uint16_t b, entry, virt_addr, phys, stack_top;
   uint8_t i;
   volatile uint8_t *f;
+  uint8_t ret;
 
   if (nprocs >= 4) {
     k_print("spawn: too many procs\r\n");
@@ -57,35 +59,51 @@ uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
 
   // 1 KB virtual page i lies in old 4 KB page i >> 2; map it to the
   // matching quarter of physical 4 KB block (base + (i >> 2)) & 7.
-  for (i = 0; i < MMU_NPAGES; i++) {
-    p->mmu_ppn_table[i] = (uint8_t)((((base + (i >> 2)) & 7) << 2) | (i & 3));
+  // for (i = 0; i < MMU_NPAGES; i++) {
+  //   p->mmu_ppn_table[i] = (uint8_t)((((base + (i >> 2)) & 7) << 2) | (i & 3));
+  // }
+
+  // This needs to be done before allocating and loading the pages
+  p->state     = PROC_STATE_WAITING;
+  p->exit_code = 0;
+  p->lba       = (uint8_t)lba;
+  p->nblocks   = (uint8_t)nblocks;
+  p->SP        = 0xFC;
+  p->name[0]   = 0;
+
+  // Allocate the pages
+  ret = alloc_page(p);
+  k_print("alloc_page: returned\n");
+  if (ret) {
+  	k_print("alloc_page: Returned FAILURE\n");
+   	while (1);
+  	return FAILURE;
   }
 
-  if (block_read(lba, block_buf)) {
-    k_print("spawn: read fail\r\n");
-    return 1;
+  // Write the stuff to the allocated pages
+  ret = write_pages(p);
+  k_print("write_page: returned\n");
+  if (ret) {
+ 		k_print("write_page: Returned FAILURE\n");
+  	while (1);
+  	return FAILURE;
   }
-  if (block_buf[0] != 0x42 || block_buf[1] != 0x58) {
-    k_print("spawn: bad BBX magic\r\n");
-    return 2;
-  }
-  entry = block_buf[4] | (block_buf[5] << 8);
 
-  // No translation in kernel mode: write the child's pages by physical address.
-  for (b = 0; b < nblocks; b++) {
-    if (b != 0) {
-      if (block_read(lba + b, block_buf)) {
-        k_print("spawn: read fail\r\n");
-        return 1;
-      }
-    }
-    virt_addr = 0x1000 + (b << 9);
-    // Translate through the new page table. A 512-byte block never crosses
-    // a 1 KB page here (virt_addr is 512-aligned), so one lookup is enough.
-    phys = ((uint16_t)p->mmu_ppn_table[virt_addr >> MMU_PAGE_SHIFT] << MMU_PAGE_SHIFT)
-           | (virt_addr & MMU_PAGE_MASK);
-    memcpy512((void*)phys, block_buf);
-  }
+  // This can only be done AFTER the pages have been alloced.
+  //
+  // Entry point: BBX header bytes 4-5, copied by write_pages to virtual $1004.
+  // Virtual page 4 is the one it lives in, so read it through that page's frame.
+  f = (volatile uint8_t*)(((uint16_t)p->mmu_ppn_table[4] << MMU_PAGE_SHIFT) | 0x0004);
+  entry = f[0] | ((uint16_t)f[1] << 8);
+
+  // Stack top for the program's cc65 stack: the top byte of its last page
+  // (image + stack pages start at virtual page 4). Stored in header bytes 6-7
+  // (virtual $1006); the program's crt0 loads sp from there. Written after
+  // write_pages, which copies the file's header over these bytes.
+  stack_top = ((uint16_t)(4 + prog_pages(p->nblocks)) << MMU_PAGE_SHIFT) - 1;
+  f = (volatile uint8_t*)(((uint16_t)p->mmu_ppn_table[4] << MMU_PAGE_SHIFT) | 0x0006);
+  f[0] = (uint8_t)stack_top;
+  f[1] = (uint8_t)(stack_top >> 8);
 
   // RTI frame on the child's stack page (virtual page 0, holding $0100-$01FF).
   // SP+1/+2/+3 = status/PCL/PCH for the resume rti; SP = $FC.
@@ -93,13 +111,6 @@ uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
   f[0] = 0x20;                    // status (bit5 set, I clear)
   f[1] = (uint8_t)entry;          // PCL
   f[2] = (uint8_t)(entry >> 8);   // PCH
-
-  p->state     = PROC_STATE_WAITING;
-  p->exit_code = 0;
-  p->lba       = (uint8_t)lba;
-  p->nblocks   = (uint8_t)nblocks;
-  p->SP        = 0xFC;
-  p->name[0]   = 0;
 
   nprocs++;
   return 0;

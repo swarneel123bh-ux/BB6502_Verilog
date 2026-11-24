@@ -81,7 +81,7 @@ Known problems:
 
 ## BBX executable format
 
-Both the kernel and user programs are `.bbx` files: a 6-byte header followed by the raw image. Each program's `crt0` file emits the header in an `HDR` segment that the linker config places first.
+Both the kernel and user programs are `.bbx` files: a header followed by the raw image. The kernel's header is 6 bytes. User programs have 8 bytes: `'BX'`, load address, entry point, and a stack top that the kernel fills in when it loads the program. Each program's `crt0` file emits the header in an `HDR` segment that the linker config places first.
 
 | Offset | Size | Field |
 |---|---|---|

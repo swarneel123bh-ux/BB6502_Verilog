@@ -41,7 +41,8 @@ module mmu6502 #(
     output wire [           7:0] data_out,  // Data bus for driving output
     output wire                  data_oe,   // Data bus output enable (when driving output)
     output wire [9+PPN_WIDTH:0] ram_addr,  // Real Ram Address bus
-    output wire                  faultb      // Fault pin (traps unauthorized accesses) (Active low)
+    output wire                  faultb,     // Fault pin (traps unauthorized accesses) (Active low)
+    output wire                  mem_blocked // This access is refused: RAM ignores writes, reads return $FF
 );
 
   // ==========================
@@ -78,7 +79,7 @@ module mmu6502 #(
   // ==========================
 
   wire fault_u, fault_w, fault_ctrl;
-  reg kernel;
+  reg kernel = 1'b1;  // known from time 0 (sim); reset also sets it
 
 
   // ==========================
@@ -109,7 +110,10 @@ module mmu6502 #(
     else begin	// Control Register behaviour
 
       // Sample VPB pin to get back into kernel mode on Traps
-      if (!vpb || fault_u || fault_w || fault_ctrl) begin
+      // Only the vector fetch (VPB low) switches to kernel mode. A fault must
+      // not do it here: the faulting instruction still has cycles left, and
+      // they must still be checked against the user bits.
+      if (!vpb) begin
         kernel <= 1'b1;
       end  // If write to control register (WHEN IN KERNEL MODE)
       else if (is_ctrl && !rwb && kernel) begin
@@ -170,7 +174,7 @@ module mmu6502 #(
   assign fault_w = ram_access & ~kernel & ~rwb & ~w_bits[vpn];  // Fault on illegal write to a page
   assign fault_ctrl = is_ctrl & ~kernel & ~rwb;  // Fault on illegal write to ctlr reg
 
-  reg fault_reg;  // Registered fault for making sure there are no false NMI pulses
+  reg fault_reg = 1'b0;  // Registered fault for making sure there are no false NMI pulses
   always @(negedge phi2 or negedge resetb) begin
     if (!resetb) begin
       fault_reg <= 1'b0;
@@ -180,5 +184,9 @@ module mmu6502 #(
     end
   end
   assign faultb = ~fault_reg;	// active low, like a real /FAULT pin (tb.v inverts it for NMI)
+
+  // Combinational, same cycle as the access. The data path uses it to drop
+  // writes and return $FF on reads. faultb is registered, so it is one cycle late.
+  assign mem_blocked = fault_u | fault_w;
 
 endmodule

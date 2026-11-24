@@ -46,7 +46,7 @@ module tb;
   wire [7:0]  DO;
   reg  [7:0]  DI;
   reg         IRQ = 0;
-  reg         NMI = 1;          // Arlet's NMI is active high, rising-edge triggered
+  reg         NMI = 0;          // Arlet's NMI is active high, rising-edge triggered (idle low: starting at 1 looks like an edge at power-on)
   reg         RDY = 1;
   wire        sync;
   wire        VPB;
@@ -76,6 +76,7 @@ module tb;
   wire                  mmu_data_oe;
   wire [9+PPN_W:0]      ram_paddr;       // physical address out of MMU (10-bit page offset)
   wire                  faultb;
+  wire                  mem_blocked;
 
 
   mmu6502 #(.PPN_WIDTH(PPN_W)) mmu (
@@ -88,7 +89,8 @@ module tb;
     .data_out (mmu_data_out),
     .data_oe  (mmu_data_oe),
     .ram_addr (ram_paddr),
-    .faultb    (faultb)
+    .faultb    (faultb),
+    .mem_blocked (mem_blocked)
   );
 
   // ----- TIMER -----
@@ -180,7 +182,7 @@ module tb;
 
   // Combinational read mux (async memory model)
   always @(*) begin
-    if (AB[15] == 1'b0) DI = ram_q;                                   // translated by MMU
+    if (AB[15] == 1'b0) DI = mem_blocked ? 8'hFF : ram_q;             // translated by MMU; refused reads give $FF
     else if ((AB & 16'hFFF0) == 16'h8010) DI = timer_dout;						// timer's data out line
     else if ((AB & 16'hFFC0) == 16'h8080) DI = mmu_data_out;          // MMU control regs $8080-$80BF
     else if (AB == 16'h8000) DI = acia_rx_data;
@@ -223,8 +225,10 @@ module tb;
   integer gpu_fd, stdin_fd;
   always @(posedge clk) begin
     if (WE & RDY & ~reset) begin
-      if (AB[15] == 1'b0)
-        ram[ram_paddr] <= DO;                       // translated
+      if (AB[15] == 1'b0) begin
+        if (!mem_blocked)                           // translated; refused writes are dropped
+          ram[ram_paddr] <= DO;
+      end
       else if (AB == 16'h8000)
         $write("%c", DO);
       else if (AB == 16'h8002) begin

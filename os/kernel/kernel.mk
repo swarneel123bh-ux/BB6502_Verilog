@@ -17,7 +17,8 @@ KERNEL_OBJS := $(BUILD_DIR)/crt0.o \
                $(BUILD_DIR)/syscalls.o \
                $(BUILD_DIR)/yield.o	\
                $(BUILD_DIR)/proc.o	\
-               $(BUILD_DIR)/kernel.o
+               $(BUILD_DIR)/kernel.o \
+               $(BUILD_DIR)/page_alloc.o
 
 BOOT_CFG    := $(BOOT_DIR)/boot.cfg
 BOOT_OBJS   := $(BUILD_DIR)/boot.o
