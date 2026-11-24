@@ -12,8 +12,9 @@ HELLO_OBJS  := $(PROG_COMMON) $(BUILD_DIR)/prog_hello.o
 HELLO2_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_hello2.o
 DISKTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_disktest.o
 REGTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_regtest.o
+FAULTTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_faulttest.o
 .PHONY: all syslib clean
-all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX)
+all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX) $(FAULT_BBX)
 syslib: $(BUILD_DIR)/prog_syslib.o
 $(BUILD_DIR)/prog_%.s: $(PROG_SRC)/%.c | $(BUILD_DIR)
 	$(CC65) $(CC65_FLAGS) -o $@ $<
@@ -35,6 +36,8 @@ $(PROG3_BBX): $(DISKTEST_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(PROG3_DBG) -o $@ $(DISKTEST_OBJS) none.lib
 $(REG_BBX): $(REGTEST_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(REG_DBG) -o $@ $(REGTEST_OBJS) none.lib
+$(FAULT_BBX): $(FAULTTEST_OBJS) $(PROG_CFG)
+	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(FAULT_DBG) -o $@ $(FAULTTEST_OBJS) none.lib
 
 $(BUILD_DIR):
 	mkdir -p $@

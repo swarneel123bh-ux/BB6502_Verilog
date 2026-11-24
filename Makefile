@@ -58,6 +58,8 @@ $(DISK_IMG): kernel prog $(shell find $(DISK_DIR) -type f 2>/dev/null) | $(BUILD
 	@dd if=$(PROG3_BBX) of=$@ bs=512 seek=$(PROG3_LBA) conv=notrunc status=none
 	@echo "  Register test  -> LBA $(REG_LBA)"
 	@dd if=$(REG_BBX) of=$@ bs=512 seek=$(REG_LBA) conv=notrunc status=none
+	@echo "  Fault test     -> LBA $(FAULT_LBA)"
+	@dd if=$(FAULT_BBX) of=$@ bs=512 seek=$(FAULT_LBA) conv=notrunc status=none
 
 gpu:
 	$(MAKE) -C rtl -f rtl.mk gpu
