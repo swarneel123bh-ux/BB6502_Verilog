@@ -1,0 +1,8 @@
+# A user write to the I/O window must fault and kill the process. The
+# survivor (hello, lba 200) must keep running.
+programs: test_io_write 240
+seconds: 3
+must: io write: before
+must: Killed process 00
+mustnot: io write: after (BAD)
+after: Proc1:

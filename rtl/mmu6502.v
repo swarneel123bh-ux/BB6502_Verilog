@@ -174,19 +174,24 @@ module mmu6502 #(
   assign fault_w = ram_access & ~kernel & ~rwb & ~w_bits[vpn];  // Fault on illegal write to a page
   assign fault_ctrl = is_ctrl & ~kernel & ~rwb;  // Fault on illegal write to ctlr reg
 
+  // The I/O window ($8000-$80FF: devices and MMU registers) is not translated,
+  // so the page table can't stop access to it. User mode is refused here.
+  wire io_window  = (addr[15:8] == 8'h80);
+  wire io_blocked = io_window & ~kernel;
+
   reg fault_reg = 1'b0;  // Registered fault for making sure there are no false NMI pulses
   always @(negedge phi2 or negedge resetb) begin
     if (!resetb) begin
       fault_reg <= 1'b0;
     end
     else begin
-      fault_reg <= fault_u | fault_w | fault_ctrl;
+      fault_reg <= fault_u | fault_w | fault_ctrl | io_blocked;
     end
   end
   assign faultb = ~fault_reg;	// active low, like a real /FAULT pin (tb.v inverts it for NMI)
 
   // Combinational, same cycle as the access. The data path uses it to drop
   // writes and return $FF on reads. faultb is registered, so it is one cycle late.
-  assign mem_blocked = fault_u | fault_w;
+  assign mem_blocked = fault_u | fault_w | io_blocked;
 
 endmodule

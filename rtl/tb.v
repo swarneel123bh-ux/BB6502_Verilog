@@ -100,7 +100,7 @@ module tb;
   // 	config00 .. config 32 : 2 to 13
   wire timer_rst_n = ~reset;
   wire timer_cs = (AB >= 16'h8010 && AB <= 16'h801D);
-  wire timer_we = WE & RDY & ~reset;
+  wire timer_we = WE & RDY & ~reset & ~mem_blocked;
   wire [3:0] timer_addr = AB[3:0];
   wire [7:0] timer_din = DO;
   wire [7:0] timer_dout;
@@ -182,7 +182,8 @@ module tb;
 
   // Combinational read mux (async memory model)
   always @(*) begin
-    if (AB[15] == 1'b0) DI = mem_blocked ? 8'hFF : ram_q;             // translated by MMU; refused reads give $FF
+    if (mem_blocked) DI = 8'hFF;                                      // refused (MMU or I/O from user mode): reads give $FF
+    else if (AB[15] == 1'b0) DI = ram_q;                              // translated by MMU
     else if ((AB & 16'hFFF0) == 16'h8010) DI = timer_dout;						// timer's data out line
     else if ((AB & 16'hFFC0) == 16'h8080) DI = mmu_data_out;          // MMU control regs $8080-$80BF
     else if (AB == 16'h8000) DI = acia_rx_data;
@@ -205,7 +206,7 @@ module tb;
     if (reset) begin
     	acia_tx_ready <= 1;							// Start ready
      	acia_tx_count <= 0;
-    end else if (WE & RDY & (AB == 16'h8000)) begin
+    end else if (WE & RDY & ~mem_blocked & (AB == 16'h8000)) begin
     	if (!acia_tx_ready) begin
      		$display("[acia] TX overrun: byte %02x at t=%0t", DO, $time);
      	end
@@ -224,7 +225,7 @@ module tb;
   // Writes (clocked)
   integer gpu_fd, stdin_fd;
   always @(posedge clk) begin
-    if (WE & RDY & ~reset) begin
+    if (WE & RDY & ~reset & ~mem_blocked) begin
       if (AB[15] == 1'b0) begin
         if (!mem_blocked)                           // translated; refused writes are dropped
           ram[ram_paddr] <= DO;
@@ -253,12 +254,12 @@ module tb;
 
   // Auto increment the data pointer after any data access
   always @(posedge clk) begin
-  	if (RDY & ~reset & (AB == 16'h80E6) && disk_dptr < 511) disk_dptr <= disk_dptr + 1;
+  	if (RDY & ~reset & ~mem_blocked & (AB == 16'h80E6) && disk_dptr < 511) disk_dptr <= disk_dptr + 1;
   end
 
   // Clear RX-valid after CPU reads data register
   always @(posedge clk) begin
-    if (~WE && AB == 16'h8000 && acia_rx_valid) acia_rx_valid <= 0;
+    if (~WE && AB == 16'h8000 && acia_rx_valid && ~mem_blocked) acia_rx_valid <= 0;
   end
 
   // stdin polling: /tmp/bb6502_in is a regular file that gpu.c (and the

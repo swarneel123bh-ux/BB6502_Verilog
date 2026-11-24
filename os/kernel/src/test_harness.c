@@ -49,6 +49,11 @@ void test_spawn(void) {
 	map_page(&plist[0], TEST_VPAGE, TEST_PPN, 1, 1);
 	map_page(&plist[1], TEST_VPAGE, TEST_PPN, 1, 0);
 
+#elif defined(TEST_io_write) || defined(TEST_io_read)
+	// A user program that touches the I/O window, and hello as a survivor
+	spawn_bbx(240, 1, 0);	// plist[0]: test_io_write or test_io_read
+	spawn_bbx(200, 1, 1);	// plist[1]: hello
+
 #elif defined(TEST_wnoread)
 	// Write right without the user (read) right: any access must fault
 	spawn_bbx(240, 1, 0);	// plist[0]: test_wnoread
