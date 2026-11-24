@@ -2,5 +2,7 @@
 programs: faulttest 240
 seconds: 3
 must: faulttest: before
-must: Killed process 00
+must: Killed process 01
 mustnot: faulttest: after
+once: Killed process 01
+after: idle...

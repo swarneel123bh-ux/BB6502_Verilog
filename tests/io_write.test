@@ -3,6 +3,6 @@
 programs: test_io_write 240
 seconds: 3
 must: io write: before
-must: Killed process 00
+must: Killed process 01
 mustnot: io write: after (BAD)
 after: Proc1:

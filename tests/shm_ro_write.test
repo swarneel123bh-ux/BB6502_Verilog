@@ -3,6 +3,6 @@
 programs: test_shm_writer 240 test_shm_roonly 250
 seconds: 3
 must: shm roonly: read ok
-must: Killed process 01
+must: Killed process 02
 mustnot: shm roonly: wrote (BAD)
 after: shm writer: wrote

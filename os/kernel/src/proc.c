@@ -39,15 +39,25 @@ void mark_curr_proc_dead(void) {
 	return;
 }
 
+// Slot 0 is the idle process. It runs only when no other process is WAITING:
+// round-robin over slots 1..nprocs-1, and fall back to slot 0.
 void schedule_process(void) {
-  uint8_t i, idx;
-  for (i = 1; i <= nprocs; i++) {
-    idx = (plist_idx + i) % nprocs;
-    if (plist[idx].state == PROC_STATE_WAITING) {
-      plist_idx = idx;
-      return;
+  uint8_t i, start, idx;
+  uint8_t others = nprocs - 1;          // number of slots 1..nprocs-1
+
+  if (others > 0) {
+    // Position of plist_idx within 1..others (0 means we were idle)
+    start = (plist_idx == 0) ? 0 : plist_idx - 1;
+    for (i = 1; i <= others; i++) {
+      idx = 1 + ((start + i) % others);
+      if (plist[idx].state == PROC_STATE_WAITING) {
+        plist_idx = idx;
+        return;
+      }
     }
   }
+
+  plist_idx = 0;                        // nothing else waiting: idle
 }
 
 uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
@@ -62,12 +72,6 @@ uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
     return 1;
   }
   p = &plist[nprocs];
-
-  // 1 KB virtual page i lies in old 4 KB page i >> 2; map it to the
-  // matching quarter of physical 4 KB block (base + (i >> 2)) & 7.
-  // for (i = 0; i < MMU_NPAGES; i++) {
-  //   p->mmu_ppn_table[i] = (uint8_t)((((base + (i >> 2)) & 7) << 2) | (i & 3));
-  // }
 
   // This needs to be done before allocating and loading the pages
   p->state     = PROC_STATE_WAITING;

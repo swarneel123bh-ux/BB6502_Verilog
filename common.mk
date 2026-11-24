@@ -43,6 +43,7 @@ PROG_LBA  := 200
 PROG2_LBA := 210
 PROG3_LBA := 220
 REG_LBA   := 230
+IDLE_LBA  := 150
 FAULT_LBA := 240
 
 # Simulator (paced to the wall clock) and debugger: Verilator builds of the same RTL
@@ -60,6 +61,7 @@ PROG2_BBX := $(BUILD_DIR)/hello2.bbx
 PROG3_BBX := $(BUILD_DIR)/disktest.bbx
 REG_BBX   := $(BUILD_DIR)/regtest.bbx
 FAULT_BBX := $(BUILD_DIR)/faulttest.bbx
+IDLE_BBX  := $(BUILD_DIR)/idle.bbx
 DISK_IMG     := $(BUILD_DIR)/disk.img
 
 # ld65 debug-info files (symbol tables for the debugger)

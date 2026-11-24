@@ -2,5 +2,5 @@
 programs: test_wnoread 240
 seconds: 3
 must: wnoread: before
-must: Killed process 00
+must: Killed process 01
 mustnot: wnoread: after (BAD)

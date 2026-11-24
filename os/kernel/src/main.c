@@ -111,6 +111,10 @@ int main(void) {
 #ifdef TEST
   test_spawn();
 #else
+  // Slot 0: the idle process. It runs only when nothing else is waiting.
+  k_print("Loading idle.c\r\n");
+  spawn_bbx(150, 1, 0);    // idle.c at lba 150
+
   // Cooperative multitasking test
   k_print("Loading hello.c\r\n");
   spawn_bbx(200, 1, 1);    // hello.c at lba 200

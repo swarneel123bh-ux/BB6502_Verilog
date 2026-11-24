@@ -74,13 +74,19 @@ for t in "${tests[@]}"; do
         if grep -qF -- "$pat" "$out"; then
           echo "   FAIL: must not appear: $pat"; ok=0
         fi ;;
+      once:*)
+        pat="${line#once: }"
+        n=$(grep -cF -- "$pat" "$out")
+        if [ "$n" -ne 1 ]; then
+          echo "   FAIL: expected exactly one line with: $pat (found $n)"; ok=0
+        fi ;;
       after:*)
         pat="${line#after: }"
         if ! sed -n '/Killed process/,$p' "$out" | grep -qF -- "$pat"; then
           echo "   FAIL: not seen after a kill: $pat"; ok=0
         fi ;;
     esac
-  done < <(grep -E '^(must|mustnot|after):' "$spec")
+  done < <(grep -E '^(must|mustnot|once|after):' "$spec")
 
   if [ $ok -eq 1 ]; then
     echo "   PASS"; pass=$((pass + 1))
