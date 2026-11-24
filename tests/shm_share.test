@@ -1,0 +1,8 @@
+# Writer (read-write) and reader (read-only) share one page. The reader must
+# see the writer's letters, and nothing is killed.
+programs: test_shm_writer 240 test_shm_reader 250
+seconds: 3
+must: shm writer: wrote A
+must: shm reader: got A
+must: shm reader: got B
+mustnot: Killed process

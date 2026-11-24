@@ -28,7 +28,10 @@ ABI_DEFS_LD  := -D __SYS_ABI_BASE__=$(SYS_ABI_BASE) -D __SYS_ABI_SIZE__=$(SYS_AB
 
 # -g only adds debug info to the object files (used to produce the ld65
 # --dbgfile symbol files the debugger loads); the binaries are unchanged.
-CC65_FLAGS := -Oir --cpu 65c02 -g $(ABI_DEFS_C)
+# make TEST=<name> builds the kernel with that isolation test (see tests/README.md).
+# Object files are not rebuilt when TEST changes, so run `make clean` first.
+TEST_DEFS := $(if $(TEST),-DTEST -DTEST_$(TEST),)
+CC65_FLAGS := -Oir --cpu 65c02 -g $(ABI_DEFS_C) $(TEST_DEFS)
 CA65_FLAGS := --cpu 65c02 -g $(ABI_DEFS_AS)
 # Used when linking user programs (prog.cfg reads the ABI symbols)
 LD65_PROG_FLAGS := $(ABI_DEFS_LD)

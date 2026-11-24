@@ -24,6 +24,10 @@
 // _nmi_handler
 extern void nmi_handler(void);
 
+#ifdef TEST
+extern void test_spawn(void);	// test_harness.c: the test's processes (make TEST=<name>)
+#endif
+
 // _brk_handler
 // Kernel must install its address at $00FE/$00FF after boot: the IRQ/BRK
 // vector ($FFFE, in ROM) points at brk_trampoline, which does JMP ($00FE).
@@ -104,6 +108,9 @@ int main(void) {
   TIMER_SET_MS(2, 10000);      // timer 2: every 10 s
   TIMER_SET_MS(3, 15000);      // timer 3: every 15 s
 
+#ifdef TEST
+  test_spawn();
+#else
   // Cooperative multitasking test
   k_print("Loading hello.c\r\n");
   spawn_bbx(200, 1, 1);    // hello.c at lba 200
@@ -116,6 +123,7 @@ int main(void) {
   spawn_bbx(230, 3, 3);    // regtest.c at lba 230
   k_print("Loading disktest.c\r\n");
   spawn_bbx(220, 1, 5);    // disktest.c at lba 220 (sys_block_read test)
+#endif
   k_print("Staring scheduler...\r\n");
   sched_start();           // never returns
  	k_print("Program returned, hanging\n");

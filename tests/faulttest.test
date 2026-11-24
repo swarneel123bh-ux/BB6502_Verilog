@@ -1,0 +1,6 @@
+# An unowned write must kill the process. "after" must never print.
+programs: faulttest 240
+seconds: 3
+must: faulttest: before
+must: Killed process 00
+mustnot: faulttest: after

@@ -14,7 +14,12 @@ DISKTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_disktest.o
 REGTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_regtest.o
 FAULTTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_faulttest.o
 .PHONY: all syslib clean
-all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX) $(FAULT_BBX)
+# Isolation-test programs (src/test_<name>.c -> build/test_<name>.bbx). tests/run_tests.sh
+# writes them to the disk at the LBAs in each tests/<name>.test file.
+TEST_NAMES := test_shm_writer test_shm_reader test_shm_roonly test_wnoread
+TEST_BBX_ALL := $(addprefix $(BUILD_DIR)/,$(addsuffix .bbx,$(TEST_NAMES)))
+
+all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX) $(FAULT_BBX) $(TEST_BBX_ALL)
 syslib: $(BUILD_DIR)/prog_syslib.o
 $(BUILD_DIR)/prog_%.s: $(PROG_SRC)/%.c | $(BUILD_DIR)
 	$(CC65) $(CC65_FLAGS) -o $@ $<
@@ -38,6 +43,9 @@ $(REG_BBX): $(REGTEST_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(REG_DBG) -o $@ $(REGTEST_OBJS) none.lib
 $(FAULT_BBX): $(FAULTTEST_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(FAULT_DBG) -o $@ $(FAULTTEST_OBJS) none.lib
+# Generic rule for the isolation-test programs: build/test_<name>.bbx from prog_test_<name>.o
+$(BUILD_DIR)/test_%.bbx: $(BUILD_DIR)/prog_test_%.o $(PROG_COMMON) $(PROG_CFG)
+	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(BUILD_DIR)/test_$*.dbg -o $@ $< $(PROG_COMMON) none.lib
 
 $(BUILD_DIR):
 	mkdir -p $@

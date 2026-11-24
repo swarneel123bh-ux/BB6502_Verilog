@@ -1,0 +1,6 @@
+# A write with the write bit set but no user (read) bit must fault.
+programs: test_wnoread 240
+seconds: 3
+must: wnoread: before
+must: Killed process 00
+mustnot: wnoread: after (BAD)
