@@ -118,6 +118,12 @@ int main(void) {
   // Cooperative multitasking test
   k_print("Loading hello.c\r\n");
   spawn_bbx(200, 1, 1);    // hello.c at lba 200
+  k_print("Loading hello2.c\r\n");
+  spawn_bbx(210, 1, 7);
+  // sys_exit test: prints i=0, i=1, "Exiting", then exits. Takes the last slot,
+  // so regtest and disktest below are refused until slots are reused.
+  k_print("Loading exit_test.c\r\n");
+  spawn_bbx(250, 1, 0);    // exit_test.c at lba 250
   // hello2.c (lba 210) is replaced by the register test (regtest.c, 3 sectors, lba 230).
   // regtest takes blocks 3-5 and disktest uses block 5, so the two overlap physically.
   // This runs correctly today, but processes are not isolated until the page allocator

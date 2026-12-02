@@ -17,6 +17,7 @@
 #define SYS_BLOCK_WRITE  6
 #define SYS_EXEC         7
 #define SYS_GETC_NB      8
+#define SYS_SHUTDOWN		 9	// Not implemented yet
 
 void 		sys_yield(void);
 void    sys_exit(uint8_t code);

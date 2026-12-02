@@ -2,6 +2,8 @@
 #include "include/block.h"
 #include "include/kernel.h"
 #include "include/devices.h"
+#include "include/page_alloc.h"
+#include "include/proc.h"
 
 // ============================================================================
 // Syscall dispatch. Runs in KERNEL MODE, where the MMU bypasses translation,
@@ -44,7 +46,7 @@
 // Syscall numbers
 enum {
   SYS_YIELD          = 0,  // handled entirely in yield.s; never reaches here
-  SYS_EXIT           = 1,  // halts the machine for now (SEI + spin)
+  SYS_EXIT           = 1,  // marks the caller EXITED and switches to the next process
   SYS_PUTC           = 2,
   SYS_GETC           = 3,
   SYS_PUTS           = 4,
@@ -84,10 +86,16 @@ static uint16_t u_arg(uint8_t off_lo, uint8_t off_hi) {
 
 // ---- syscalls ---------------------------------------------------------------
 
-static void do_exit(void) {
-  // TODO: reclaim this process's pages and pick another in the scheduler.
-  __asm__("sei");
-  while (1);
+static void do_exit(void) {	// Exit syscall handler, all process jobs assumed done at this point
+	plist[plist_idx].exit_code = *u_zp(OFF_A_REG);
+	plist[plist_idx].state = PROC_STATE_EXITED;
+		k_print("exited ");
+		k_puthex(plist_idx);
+		k_print(" code ");
+		k_puthex(plist[plist_idx].exit_code);
+		k_print("\n");
+	free_pages(&plist[plist_idx]);	// This can be recorded as a job to be done when idle instead of doing it here
+	return;
 }
 
 static void do_putc(void) {

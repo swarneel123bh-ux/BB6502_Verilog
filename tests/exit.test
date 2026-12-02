@@ -1,0 +1,9 @@
+# sys_exit: exit_test prints two lines, then returns 0 from main. The kernel
+# reports the exit with code 0, and hello (the survivor) keeps running.
+programs: exit_test 250
+seconds: 3
+once: Exiting
+once: i=1
+mustnot: i=2
+once: exited 01 code 00
+must: Proc1:

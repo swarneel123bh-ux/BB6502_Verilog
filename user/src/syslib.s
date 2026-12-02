@@ -17,6 +17,7 @@
 .export _sys_puts
 .export _sys_block_read
 .export _sys_block_write
+.export _sys_shutdown
 
 ; These are STILL in program zp (user mode, not in real hardware zp).
 ; SYS_ABI_BASE / SYS_ABI_SIZE come from common.mk (ca65 -D); the offsets
@@ -39,9 +40,11 @@ SYS_A_REG     = SYS_ABI_BASE + $10   ; for syscalls returning a byte
 .segment "CODE"
 
 ; ------------------------------------------------------------
-; void sys_exit(uint8_t code)
+; void sys_shutdown(uint8_t code)
+; This needs to do real work like saving open buffers, writing to disk
+; Finishing other jobs, etc
 ; ------------------------------------------------------------
-_sys_exit:
+_sys_shutdown:
     sta SYS_A_REG
     pha
     phx
@@ -51,6 +54,20 @@ _sys_exit:
     ; No need to retrieve registers before a hang
 @hang:
     jmp @hang
+
+; ------------------------------------------------------------
+; void sys_exit(uint8_t code)
+; ------------------------------------------------------------
+_sys_exit:
+    sta SYS_A_REG
+    pha
+    phx
+    phy
+    brk
+    .byte 1
+    ; Should never return, so if we reach here, just hang
+@hang:
+		jmp @hang
 
 ; ------------------------------------------------------------
 ; void sys_yield(void)

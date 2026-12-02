@@ -10,10 +10,29 @@
 .import restore_process
 .import do_preempt
 .import calc_proc_ptr
+.import switch_no_save
 .include "devices.s"
 .include "include/zp.s"
 
 .segment "CODE"
+
+; Process states
+PROC_STATE_EXITED   = $00
+PROC_STATE_WAITING  = $01
+PROC_STATE_RUNNING  = $02
+
+
+; Struct field offsets (PROCESS padded to 64 bytes, see include/proc.h)
+PROC_OFF_STATE      = 0
+PROC_OFF_SP         = 13
+PROC_OFF_PPN0       = 14    ; ppn_table[0..31] -> 14..45
+PROC_SIZE_SHIFT     = 6     ; sizeof(PROCESS) = 1 << 6 = 64
+PROC_OFF_A					= 46
+PROC_OFF_X					= 47
+PROC_OFF_Y					= 48
+PROC_OFF_UBITS			= 49
+PROC_OFF_WBITS			= 53
+
 
 ; ================
 ; brk_handler is the same as our generic interrupt handler but can distinguish
@@ -116,7 +135,18 @@ _brk_handler:
 				jmp do_yield					; BRANCH WITHOUT RTS using JMP because DO_YIELD IS FAR AWAY
 @not_do_yield:
 				jsr _syscall_dispatch	; Handle syscall
-				jmp (RET_USER_MODE)						; back to the process (ret_user_mode, $FFF8)
+
+				; Check if the process just exited
+				jsr calc_proc_ptr
+				ldy #PROC_OFF_STATE
+				lda (ZP_CURR_PROC_PTR),y
+				bne @not_sys_exit
+
+				; Process exited: switch to the next one without saving it
+				jmp switch_no_save
+
+@not_sys_exit:
+				jmp (RET_USER_MODE)
 
 
 

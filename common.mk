@@ -45,6 +45,7 @@ PROG3_LBA := 220
 REG_LBA   := 230
 IDLE_LBA  := 150
 FAULT_LBA := 240
+EXIT_LBA  := 250
 
 # Simulator (paced to the wall clock) and debugger: Verilator builds of the same RTL
 SIM_BIN      := $(BUILD_DIR)/sim/obj/Vtb
@@ -62,6 +63,7 @@ PROG3_BBX := $(BUILD_DIR)/disktest.bbx
 REG_BBX   := $(BUILD_DIR)/regtest.bbx
 FAULT_BBX := $(BUILD_DIR)/faulttest.bbx
 IDLE_BBX  := $(BUILD_DIR)/idle.bbx
+EXIT_BBX  := $(BUILD_DIR)/exit_test.bbx
 DISK_IMG     := $(BUILD_DIR)/disk.img
 
 # ld65 debug-info files (symbol tables for the debugger)
@@ -72,3 +74,4 @@ PROG2_DBG    := $(BUILD_DIR)/hello2.dbg
 PROG3_DBG    := $(BUILD_DIR)/disktest.dbg
 REG_DBG    := $(BUILD_DIR)/regtest.dbg
 FAULT_DBG  := $(BUILD_DIR)/faulttest.dbg
+EXIT_DBG   := $(BUILD_DIR)/exit_test.dbg

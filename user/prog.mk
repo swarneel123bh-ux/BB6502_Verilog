@@ -10,6 +10,7 @@ PROG_COMMON := $(BUILD_DIR)/prog_crt0.o \
 # per-program object sets
 HELLO_OBJS  := $(PROG_COMMON) $(BUILD_DIR)/prog_hello.o
 HELLO2_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_hello2.o
+EXIT_TEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_exit_test.o
 DISKTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_disktest.o
 REGTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_regtest.o
 FAULTTEST_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_faulttest.o
@@ -20,7 +21,7 @@ IDLE_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_idle.o
 TEST_NAMES := test_shm_writer test_shm_reader test_shm_roonly test_wnoread test_io_write test_io_read
 TEST_BBX_ALL := $(addprefix $(BUILD_DIR)/,$(addsuffix .bbx,$(TEST_NAMES)))
 
-all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX) $(FAULT_BBX) $(IDLE_BBX) $(TEST_BBX_ALL)
+all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX) $(FAULT_BBX) $(IDLE_BBX) $(EXIT_BBX) $(TEST_BBX_ALL)
 syslib: $(BUILD_DIR)/prog_syslib.o
 $(BUILD_DIR)/prog_%.s: $(PROG_SRC)/%.c | $(BUILD_DIR)
 	$(CC65) $(CC65_FLAGS) -o $@ $<
@@ -46,6 +47,8 @@ $(FAULT_BBX): $(FAULTTEST_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(FAULT_DBG) -o $@ $(FAULTTEST_OBJS) none.lib
 $(IDLE_BBX): $(IDLE_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(BUILD_DIR)/idle.dbg -o $@ $(IDLE_OBJS) none.lib
+$(EXIT_BBX): $(EXIT_TEST_OBJS) $(PROG_CFG)
+	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(EXIT_DBG) -o $@ $(EXIT_TEST_OBJS) none.lib
 # Generic rule for the isolation-test programs: build/test_<name>.bbx from prog_test_<name>.o
 $(BUILD_DIR)/test_%.bbx: $(BUILD_DIR)/prog_test_%.o $(PROG_COMMON) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(BUILD_DIR)/test_$*.dbg -o $@ $< $(PROG_COMMON) none.lib
@@ -55,4 +58,4 @@ $(BUILD_DIR):
 clean:
 	rm -f $(PROG_COMMON) \
 	      $(BUILD_DIR)/prog_hello.o $(BUILD_DIR)/prog_hello2.o $(BUILD_DIR)/prog_disktest.o \
-	      $(BUILD_DIR)/prog_regtest.o $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX)
+	      $(BUILD_DIR)/prog_regtest.o $(BUILD_DIR)/prog_exit_test.o $(EXIT_BBX) $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX)

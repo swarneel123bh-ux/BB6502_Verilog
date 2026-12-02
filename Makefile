@@ -62,6 +62,8 @@ $(DISK_IMG): kernel prog $(shell find $(DISK_DIR) -type f 2>/dev/null) | $(BUILD
 	@dd if=$(FAULT_BBX) of=$@ bs=512 seek=$(FAULT_LBA) conv=notrunc status=none
 	@echo "  Idle process   -> LBA $(IDLE_LBA)"
 	@dd if=$(IDLE_BBX) of=$@ bs=512 seek=$(IDLE_LBA) conv=notrunc status=none
+	@echo "  Exit test      -> LBA $(EXIT_LBA)"
+	@dd if=$(EXIT_BBX) of=$@ bs=512 seek=$(EXIT_LBA) conv=notrunc status=none
 
 gpu:
 	$(MAKE) -C rtl -f rtl.mk gpu

@@ -44,6 +44,11 @@ void test_spawn(void) {
 	map_page(&plist[1], TEST_VPAGE, TEST_PPN, 1, 1);
 	map_page(&plist[2], TEST_VPAGE, TEST_PPN, 1, 0);
 
+#elif defined(TEST_exit)
+	// exit_test exits with code 7 after two lines; hello must keep running
+	spawn_bbx(250, 1, 0);	// plist[1]: exit_test
+	spawn_bbx(200, 1, 1);	// plist[2]: hello
+
 #elif defined(TEST_shm_ro_write)
 	// Writer (read-write) and a process that only has read rights on the
 	// shared page. Its write must fault and kill it; the writer must go on.
