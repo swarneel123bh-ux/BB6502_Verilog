@@ -2,10 +2,10 @@
 
 ## Syscall ABI
 
-A program calls the kernel by putting arguments in **its own zero page** and executing `BRK`, followed by one byte holding the syscall number. The user-side stubs are in `user/src/syslib.s`:
+A program calls the kernel by putting arguments in **its own zero page** and executing `BRK`, followed by one byte holding the syscall number. The user-side stubs are in `user/src/syslib.s`. The C names are declared in `user/src/include/syslib.h`. There is no C library behind them: programs link with `none.lib`, so these stubs are the only `puts`, `exit`, etc.:
 
 ```asm
-_sys_puts:
+_puts:
     sta SYS_ARG0_LO      ; $34 by default: string pointer (cc65 passes it in A/X)
     stx SYS_ARG0_HI      ; $35
     pha                  ; save A/X/Y on the process stack:
@@ -63,20 +63,28 @@ Addresses below are the defaults (`SYS_ABI_BASE` = `$30`).
 
 | # | Name | Arguments | Result |
 |---|---|---|---|
-| 0 | `sys_yield` | — | Switches to the next waiting process (see [processes.md](processes.md)) |
-| 1 | `sys_exit(code)` | `$40` = code | **Halts the machine** (SEI + spin); there is no process exit yet |
-| 2 | `sys_putc(c)` | `$40` = char | Printed on ACIA + GPU |
-| 3 | `sys_getc()` | — | Waits for a key; returns it in `$40` / A |
-| 4 | `sys_puts(s)` | `ARG0` = string | Printed on ACIA + GPU |
-| 5 | `sys_block_read(lba, buf)` | `ARG0` = LBA, `ARG1` = buffer | `$33` = 0 OK / 1 error |
-| 6 | `sys_block_write(lba, buf)` | `ARG0` = LBA, `ARG1` = buffer | `$33` = 0 OK / 1 error |
+| 0 | `sched_yield()` | — | Switches to the next waiting process (see [processes.md](processes.md)) |
+| 1 | `exit(status)` | `$40` = status | Marks the caller EXITED, frees its pages and switches to the next process |
+| 2 | `putchar(c)` | `$40` = char | Printed on ACIA + GPU (`\n` goes out as CR LF on the ACIA) |
+| 3 | `getchar()` | — | Waits for a key; returns it in `$40` / A |
+| 4 | `fputs(s, stream)` | `ARG0` = string | Printed on ACIA + GPU, no newline. The user `puts()` makes this call and then a PUTC of `\n` |
+| 5 | `block_read(lba, buf)` | `ARG0` = LBA, `ARG1` = buffer | `$33` = 0 OK / 1 error |
+| 6 | `block_write(lba, buf)` | `ARG0` = LBA, `ARG1` = buffer | `$33` = 0 OK / 1 error |
 | 7 | `SYS_EXEC` | — | Reserved: `ENOSYS` ($FF) |
-| 8 | `SYS_GETC_NB` | — | Kernel only, no user stub yet: `$40` = key, `$33` = 0, or `$33` = 1 if no key |
+| 8 | `getchar_nb()` | — | `$40` = key and `$33` = 0, or `$33` = 1 if no key (the user stub returns -1) |
+| 12 | `fgets(s, n, stream)` | `ARG0` = buffer, `ARG1` lo = n (1–255) | Reads one line into the buffer (newline kept, 0-terminated), echoed on ACIA + GPU. Backspace erases. `$33` = 0 OK, 2 `EFAULT` (buffer not writable), 3 `EINVAL` (n = 0). See below |
 | 9–11 | `OPEN_FAT`, `READ_FAT`, `PROCESS_CREATE` | — | Reserved: `ENOSYS` |
 
-Passing arguments from C: cc65's default `__fastcall__` convention puts the **last** argument in A/X and pushes the earlier ones onto cc65's software stack. The callee must remove them. So `sys_block_read(lba, buf)` stores A/X as `buf`, then calls `popax` to take `lba` off the stack. `user/src/disktest.c` tests this end to end: it reads sector 0 and checks for the `55 AA` signature.
+### Line input: fgets
+
+`fgets(s, n, stdin)` does what C does: it reads one line, keeps the newline and ends the string with 0. It is a kernel call, so the line editing (echo, backspace) is done once, in `do_fgets` (`os/kernel/src/syscalls.c`), not in every program. A line that is longer than n-1 comes back in pieces. Note that waiting for a key busy-waits with IRQs masked, so other processes wait until the line is complete (the same as `getchar`: a known limitation to fix before the shell waits for input).
+
+`stdin` and `stdout` are placeholder pointers. There is one console, so the stream argument is ignored.
+
+Passing arguments from C: cc65's default `__fastcall__` convention puts the **last** argument in A/X and pushes the earlier ones onto cc65's software stack. The callee must remove them. So `block_read(lba, buf)` stores A/X as `buf`, then calls `popax` to take `lba` off the stack. `user/src/disktest.c` tests this end to end: it reads sector 0 and checks for the `55 AA` signature.
 
 Known problems:
+- **A program must fit in the sectors it is spawned with.** `spawn_bbx` loads `nblocks` 512-byte sectors and does not check the size. `hello`, `hello2`, `disktest` and `test_fgets` are over 512 bytes, so they are spawned with 2 sectors. `test_string` (it links `string.c`) needs 4. A bigger program loaded with too few sectors runs as a truncated image and faults.
 - **Block buffers can't cross pages.** A block buffer must not cross a 1 KB virtual page, because only the start address is translated. Align 512-byte buffers to 512 bytes to be safe.
 
 ## BBX executable format

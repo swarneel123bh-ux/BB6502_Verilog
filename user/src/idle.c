@@ -4,8 +4,8 @@
 
 int main(void) {
 	while (1) {
-		sys_puts("idle...\n");
-		sys_yield();
+		puts("idle...");
+		sched_yield();
 	}
 	return 0;
 }

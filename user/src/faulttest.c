@@ -9,9 +9,9 @@
 int main(void) {
 	volatile unsigned char *bad = (volatile unsigned char *)0x2000;	// virtual page 8: not ours
 
-	sys_puts("faulttest: before\r\n");
+	puts("faulttest: before");
 	*bad = 0x55;
-	sys_puts("faulttest: after (BAD: the write was not blocked)\r\n");
+	puts("faulttest: after (BAD: the write was not blocked)");
 	while (1) ;
 	return 0;
 }

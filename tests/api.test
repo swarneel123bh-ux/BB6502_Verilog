@@ -1,0 +1,11 @@
+# The renamed API: puts, putchar, getchar_nb (returns -1 with no input),
+# and exit(7), which the kernel must report with code 07.
+programs: test_api 240
+seconds: 3
+once: api: start
+once: api: nb=-1
+mustnot: api: nb=key
+once: Q
+once: api: exiting
+once: exited 01 code 07
+mustnot: api: BAD

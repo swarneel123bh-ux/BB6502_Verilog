@@ -1,5 +1,5 @@
 // ==========================================================================
-// disktest.c — test process for sys_block_read
+// disktest.c — test process for block_read
 //
 // Reads disk sector 0 (the FAT32 boot sector) and prints the call's return
 // value and bytes 510/511, then PASS or FAIL. Expected:
@@ -15,26 +15,26 @@ static uint8_t buf[512];
 
 static void puthex(uint8_t b) {
 	static const char hex[] = "0123456789ABCDEF";
-	sys_putc(hex[b >> 4]);
-	sys_putc(hex[b & 0x0F]);
+	putchar(hex[b >> 4]);
+	putchar(hex[b & 0x0F]);
 }
 
 int main(void) {
-	uint8_t r = sys_block_read(0, buf);
+	uint8_t r = block_read(0, buf);
 
-	sys_puts("        disktest: ret=");
+	fputs("        disktest: ret=", stdout);
 	puthex(r);
-	sys_puts(" sig=");
+	fputs(" sig=", stdout);
 	puthex(buf[510]);
-	sys_putc(' ');
+	putchar(' ');
 	puthex(buf[511]);
 	if (r == 0 && buf[510] == 0x55 && buf[511] == 0xAA)
-		sys_puts(" PASS\r\n");
+		puts(" PASS");
 	else
-		sys_puts(" FAIL\r\n");
+		puts(" FAIL");
 
 	while (1) {
-		sys_yield();
+		sched_yield();
 	}
 	return 0;
 }

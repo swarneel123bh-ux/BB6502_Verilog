@@ -12,10 +12,10 @@
 int main(void) {
 	for (;;) {
 		unsigned char v = *SHM;
-		sys_puts("shm reader: got ");
-		sys_putc(v);
-		sys_puts("\r\n");
-		sys_yield();
+		fputs("shm reader: got ", stdout);
+		putchar(v);
+		puts("");
+		sched_yield();
 	}
 	return 0;
 }

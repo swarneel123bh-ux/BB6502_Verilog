@@ -1,0 +1,12 @@
+# fgets: test_fgets reads four lines with an 8-byte buffer. The input has a
+# long line (split across calls), then a backspace. Each result is printed in
+# [ ]. The kernel keeps the newline, as C does.
+programs: test_fgets 240
+seconds: 5
+input: abcdefghijklmnop\rxy\bz\r
+once: [abcdefg]
+once: [hijklmn]
+must: [op
+once: [xz
+once: fgets: done
+mustnot: fgets: refused

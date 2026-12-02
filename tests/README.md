@@ -14,7 +14,8 @@ Each test has three parts:
   and sets up any shared mappings by hand. Selected by `make TEST=<name>`.
 - `user/src/test_<name>.c` (or `faulttest.c`): the user program(s).
 - `tests/<name>.test`: which programs go to which disk sector, how long to run,
-  and the output checks (`must:`, `mustnot:`, `after:`).
+  the keys typed (`input:`, with `\r`, `\n`, `\b` escapes), and the output
+  checks (`must:`, `mustnot:`, `once:`, `after:`).
 
 | Test | What it checks |
 |---|---|
@@ -22,6 +23,10 @@ Each test has three parts:
 | `shm_share` | Two processes share a page. The reader sees the writer's data, and nothing is killed |
 | `shm_ro_write` | A read-only shared page: reads work, a write faults and kills only that process |
 | `wnoread` | A page with the write bit but not the user bit: a write faults |
+| `exit` | `exit_test` returns from main; the kernel reports code 0 and the survivor runs |
+| `fgets` | `fgets` splits a long line across calls, keeps the newline, and handles backspace |
+| `api` | The renamed API: `puts`, `putchar`, `getchar_nb` (-1 with no input), and `exit(7)` |
+| `string` | `strcmp` gives a signed difference (0 only when equal); `strtok` splits, keeps the last token, returns NULL when done |
 
 The programs write to virtual `$2000` (virtual page 8). The kernel decides
 what that address maps to for each test.

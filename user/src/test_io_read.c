@@ -11,10 +11,10 @@
 
 int main(void) {
 	unsigned char v;
-	sys_puts("io read: before\r\n");
+	puts("io read: before");
 	v = *ACIA_DATA;
 	(void)v;
-	sys_puts("io read: after (BAD)\r\n");
-	for (;;) sys_yield();
+	puts("io read: after (BAD)");
+	for (;;) sched_yield();
 	return 0;
 }

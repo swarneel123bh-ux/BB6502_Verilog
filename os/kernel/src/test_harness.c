@@ -47,7 +47,7 @@ void test_spawn(void) {
 #elif defined(TEST_exit)
 	// exit_test exits with code 7 after two lines; hello must keep running
 	spawn_bbx(250, 1, 0);	// plist[1]: exit_test
-	spawn_bbx(200, 1, 1);	// plist[2]: hello
+	spawn_bbx(200, 2, 1);	// plist[2]: hello (2 sectors)
 
 #elif defined(TEST_shm_ro_write)
 	// Writer (read-write) and a process that only has read rights on the
@@ -60,7 +60,19 @@ void test_spawn(void) {
 #elif defined(TEST_io_write) || defined(TEST_io_read)
 	// A user program that touches the I/O window, and hello as a survivor
 	spawn_bbx(240, 1, 0);	// plist[1]: test_io_write or test_io_read
-	spawn_bbx(200, 1, 1);	// plist[2]: hello
+	spawn_bbx(200, 2, 1);	// plist[2]: hello (2 sectors)
+
+#elif defined(TEST_fgets)
+	// One process reads lines from the keyboard (see tests/fgets.test)
+	spawn_bbx(240, 2, 0);	// plist[1]: test_fgets (2 sectors)
+
+#elif defined(TEST_api)
+	// The user API: getchar_nb, puts, putchar and exit(7) (see tests/api.test)
+	spawn_bbx(240, 1, 0);	// plist[1]: test_api
+
+#elif defined(TEST_string)
+	// strcmp and strtok on the target (see tests/string.test)
+	spawn_bbx(240, 4, 0);	// plist[1]: test_string (1725 bytes: 4 sectors)
 
 #elif defined(TEST_wnoread)
 	// Write right without the user (read) right: any access must fault

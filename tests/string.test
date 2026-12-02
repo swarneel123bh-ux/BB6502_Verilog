@@ -1,0 +1,19 @@
+# strcmp returns a signed difference (zero only when equal). strtok splits
+# on spaces, keeps the other punctuation, returns the last token even with no
+# delimiter after it, and returns NULL when nothing is left. A leading
+# delimiter gives an empty first token.
+programs: test_string 240
+seconds: 5
+must: cmp1=-99
+must: cmp2=-120
+must: cmp3=-1
+must: cmp4=0
+must: cmp5=1
+once: tok=[a]
+once: tok=[b!c]
+once: tok=[d]
+once: lead=[]
+once: lead=[a]
+once: lead=[b]
+once: end=NULL
+mustnot: BAD

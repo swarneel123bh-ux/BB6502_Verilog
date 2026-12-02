@@ -1,29 +1,32 @@
 ; ==========================================================================
-; syslib.s — user-side syscall stubs (sys_putc, sys_puts, sys_yield, ...)
+; syslib.s — user-side syscall stubs with standard C names (see syslib.h)
 ;
 ; Syscall ABI (see docs/syscalls.md):
 ;   arguments in the program's own zero page (the ABI block, see below),
 ;   then PHA/PHX/PHY, BRK, .byte <syscall number>.
 ;   The kernel returns to the instruction after the number byte; the
 ;   stub restores Y/X/A and reads the result from SYS_RET / SYS_A_REG.
+;
+; cc65 calling convention (__fastcall__ by default): the LAST argument comes
+; in A/X, the earlier ones are on the C stack (take them with popax).
 ; ==========================================================================
 
 .import popax
 
-.export _sys_yield
-.export _sys_exit
-.export _sys_putc
-.export _sys_getc
-.export _sys_puts
-.export _sys_block_read
-.export _sys_block_write
-.export _sys_shutdown
+.export _putchar
+.export _fputs
+.export _puts
+.export _getchar
+.export _getchar_nb
+.export _fgets
+.export _exit
+.export _sched_yield
+.export _block_read
+.export _block_write
 
 ; These are STILL in program zp (user mode, not in real hardware zp).
 ; SYS_ABI_BASE / SYS_ABI_SIZE come from common.mk (ca65 -D); the offsets
 ; must match the OFF_* defines in os/kernel/src/syscalls.c.
-SYS_NUM_PTR   = SYS_ABI_BASE + $00   ; (unused on the user side)
-SYS_NUM				= SYS_ABI_BASE + $02   ; (unused on the user side)
 SYS_RET       = SYS_ABI_BASE + $03
 SYS_ARG0_LO   = SYS_ABI_BASE + $04
 SYS_ARG0_HI   = SYS_ABI_BASE + $05
@@ -31,7 +34,7 @@ SYS_ARG1_LO   = SYS_ABI_BASE + $06
 SYS_ARG1_HI   = SYS_ABI_BASE + $07
 SYS_ARG2_LO   = SYS_ABI_BASE + $08
 SYS_ARG2_HI   = SYS_ABI_BASE + $09
-SYS_A_REG     = SYS_ABI_BASE + $10   ; for syscalls returning a byte
+SYS_A_REG     = SYS_ABI_BASE + $10   ; for syscalls taking or returning a byte
 
 ; Build-time checks: every slot inside the block, block inside zero page
 .assert SYS_A_REG < SYS_ABI_BASE + SYS_ABI_SIZE, error, "syslib.s: ABI slot outside SYS_ABI_SIZE, grow it in common.mk"
@@ -40,86 +43,66 @@ SYS_A_REG     = SYS_ABI_BASE + $10   ; for syscalls returning a byte
 .segment "CODE"
 
 ; ------------------------------------------------------------
-; void sys_shutdown(uint8_t code)
-; This needs to do real work like saving open buffers, writing to disk
-; Finishing other jobs, etc
+; int putchar(int c)          returns c
 ; ------------------------------------------------------------
-_sys_shutdown:
+_putchar:
     sta SYS_A_REG
     pha
     phx
     phy
     brk
-    .byte 1
-    ; No need to retrieve registers before a hang
-@hang:
-    jmp @hang
-
-; ------------------------------------------------------------
-; void sys_exit(uint8_t code)
-; ------------------------------------------------------------
-_sys_exit:
-    sta SYS_A_REG
-    pha
-    phx
-    phy
-    brk
-    .byte 1
-    ; Should never return, so if we reach here, just hang
-@hang:
-		jmp @hang
-
-; ------------------------------------------------------------
-; void sys_yield(void)
-; ------------------------------------------------------------
-_sys_yield:
-		; pha	; Don't push anymore to maintain continuity with irq path and brk path yields
-		; phx
-		; phy
-		brk
-		.byte 0
-		; ply
-		; plx
-		; pla
-		rts
-@hang:
-		jmp @hang
-
-; ------------------------------------------------------------
-; void sys_putc(uint8_t c)
-; ------------------------------------------------------------
-_sys_putc:
-    sta SYS_A_REG
-    pha
-		phx
-		phy
-		brk
-		.byte 2
-		ply
-		plx
-		pla
+    .byte 2
+    ply
+    plx
+    pla
+    lda SYS_A_REG
+    ldx #0
     rts
 
 ; ------------------------------------------------------------
-; uint8_t sys_getc(void)
+; int getchar(void)           waits for a key
 ; ------------------------------------------------------------
-_sys_getc:
-			pha
-			phx
-			phy
-			brk
-    	.byte 3
-     	ply
-      plx
-      pla
-    	lda SYS_A_REG
-      rts
+_getchar:
+    pha
+    phx
+    phy
+    brk
+    .byte 3
+    ply
+    plx
+    pla
+    lda SYS_A_REG
+    ldx #0
+    rts
 
 ; ------------------------------------------------------------
-; void sys_puts(const char* s)
-; cc65 passes pointer in A/X
+; int getchar_nb(void)        the next key, or -1 (A/X = $FFFF) if none
 ; ------------------------------------------------------------
-_sys_puts:
+_getchar_nb:
+    pha
+    phx
+    phy
+    brk
+    .byte 8
+    ply
+    plx
+    pla
+    lda SYS_RET
+    bne @none
+    lda SYS_A_REG
+    ldx #0
+    rts
+@none:
+    lda #$FF
+    tax
+    rts
+
+; ------------------------------------------------------------
+; int fputs(const char *s, void *stream)     no newline added
+; cc65 passes stream in A/X (ignored), s is on the C stack
+; ------------------------------------------------------------
+_fputs:
+    jsr popax                   ; A/X = s
     sta SYS_ARG0_LO
     stx SYS_ARG0_HI
     pha
@@ -130,10 +113,103 @@ _sys_puts:
     ply
     plx
     pla
+    lda #0
+    tax
     rts
 
 ; ------------------------------------------------------------
-; uint8_t sys_block_read(uint16_t lba, uint8_t* buf)
+; int puts(const char *s)     s, then a newline (sent as a second PUTC)
+; cc65 passes s in A/X
+; ------------------------------------------------------------
+_puts:
+    sta SYS_ARG0_LO
+    stx SYS_ARG0_HI
+    pha
+    phx
+    phy
+    brk
+    .byte 4
+    ply
+    plx
+    pla
+    lda #$0A
+    sta SYS_A_REG
+    pha
+    phx
+    phy
+    brk
+    .byte 2
+    ply
+    plx
+    pla
+    lda #0
+    tax
+    rts
+
+; ------------------------------------------------------------
+; char *fgets(char *s, int n, void *stream)
+; Reads one line into s (at most n-1 chars plus the 0). Returns s, or NULL
+; if the kernel refused the buffer. n above 255 is clamped to 255.
+; cc65 stack: s is pushed first, then n; stream is in A/X (ignored).
+; ------------------------------------------------------------
+_fgets:
+    jsr popax                   ; A/X = n
+    cpx #0
+    beq @n_ok
+    lda #$FF                    ; n > 255: the kernel takes an 8-bit size
+@n_ok:
+    sta SYS_ARG1_LO
+    jsr popax                   ; A/X = s
+    sta SYS_ARG0_LO
+    stx SYS_ARG0_HI
+    pha
+    phx
+    phy
+    brk
+    .byte 12
+    ply
+    plx
+    pla
+    lda SYS_RET
+    beq @ok
+    lda #0                      ; refused: return NULL
+    tax
+    rts
+@ok:
+    lda SYS_ARG0_LO             ; return s
+    ldx SYS_ARG0_HI
+    rts
+
+; ------------------------------------------------------------
+; void exit(int status)       never returns
+; ------------------------------------------------------------
+_exit:
+    sta SYS_A_REG
+    pha
+    phx
+    phy
+    brk
+    .byte 1
+    ; Should never return, so if we reach here, just hang
+@hang:
+    jmp @hang
+
+; ------------------------------------------------------------
+; void sched_yield(void)
+; ------------------------------------------------------------
+_sched_yield:
+    ; pha	; Don't push anymore to maintain continuity with irq path and brk path yields
+    ; phx
+    ; phy
+    brk
+    .byte 0
+    ; ply
+    ; plx
+    ; pla
+    rts
+
+; ------------------------------------------------------------
+; uint8_t block_read(uint16_t lba, uint8_t *buf)
 ;
 ; cc65 __fastcall__ on entry:
 ;   A/X       buf (the last argument, lo/hi)
@@ -141,14 +217,13 @@ _sys_puts:
 ; buf must not cross a 1 KB virtual page (the kernel translates only its
 ; start address).
 ; ------------------------------------------------------------
-_sys_block_read:
+_block_read:
+    sta SYS_ARG1_LO
+    stx SYS_ARG1_HI
 
-		sta SYS_ARG1_LO
-		stx SYS_ARG1_HI
-
-		jsr popax
-		sta SYS_ARG0_LO
-		stx SYS_ARG0_HI
+    jsr popax
+    sta SYS_ARG0_LO
+    stx SYS_ARG0_HI
 
     pha
     phx
@@ -163,17 +238,16 @@ _sys_block_read:
     ldx #0
     rts
 
-
 ; ------------------------------------------------------------
-; uint8_t sys_block_write(uint16_t lba, uint8_t* buf)
+; uint8_t block_write(uint16_t lba, uint8_t *buf)
 ; ------------------------------------------------------------
-_sys_block_write:
-		sta SYS_ARG1_LO
-		stx SYS_ARG1_HI
+_block_write:
+    sta SYS_ARG1_LO
+    stx SYS_ARG1_HI
 
-		jsr popax
-		sta SYS_ARG0_LO
-		stx SYS_ARG0_HI
+    jsr popax
+    sta SYS_ARG0_LO
+    stx SYS_ARG0_HI
 
     pha
     phx

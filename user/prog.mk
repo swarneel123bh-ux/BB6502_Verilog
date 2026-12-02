@@ -18,7 +18,7 @@ IDLE_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_idle.o
 .PHONY: all syslib clean
 # Isolation-test programs (src/test_<name>.c -> build/test_<name>.bbx). tests/run_tests.sh
 # writes them to the disk at the LBAs in each tests/<name>.test file.
-TEST_NAMES := test_shm_writer test_shm_reader test_shm_roonly test_wnoread test_io_write test_io_read
+TEST_NAMES := test_shm_writer test_shm_reader test_shm_roonly test_wnoread test_io_write test_io_read test_fgets test_api test_string
 TEST_BBX_ALL := $(addprefix $(BUILD_DIR)/,$(addsuffix .bbx,$(TEST_NAMES)))
 
 all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX) $(FAULT_BBX) $(IDLE_BBX) $(EXIT_BBX) $(TEST_BBX_ALL)
@@ -49,6 +49,12 @@ $(IDLE_BBX): $(IDLE_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(BUILD_DIR)/idle.dbg -o $@ $(IDLE_OBJS) none.lib
 $(EXIT_BBX): $(EXIT_TEST_OBJS) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(EXIT_DBG) -o $@ $(EXIT_TEST_OBJS) none.lib
+# string.c (strcmp, strtok) is linked only into the programs that use it, because
+# every program is spawned with a fixed number of sectors (see docs/syscalls.md).
+STRING_OBJ := $(BUILD_DIR)/prog_string.o
+$(BUILD_DIR)/test_string.bbx: $(BUILD_DIR)/prog_test_string.o $(PROG_COMMON) $(STRING_OBJ) $(PROG_CFG)
+	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(BUILD_DIR)/test_string.dbg -o $@ $< $(PROG_COMMON) $(STRING_OBJ) none.lib
+
 # Generic rule for the isolation-test programs: build/test_<name>.bbx from prog_test_<name>.o
 $(BUILD_DIR)/test_%.bbx: $(BUILD_DIR)/prog_test_%.o $(PROG_COMMON) $(PROG_CFG)
 	$(LD65) -C $(PROG_CFG) $(LD65_PROG_FLAGS) --dbgfile $(BUILD_DIR)/test_$*.dbg -o $@ $< $(PROG_COMMON) none.lib

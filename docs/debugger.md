@@ -66,7 +66,7 @@ When the CPU is about to execute `STP` (`$DB`), the debugger asks `Program exite
 - `r` resets the machine and stops at the first instruction.
 - Anything else ends the simulation.
 
-The BB6502 software doesn't execute `STP` yet. Making `sys_exit` end with `STP` would hook into this.
+The BB6502 software doesn't execute `STP` yet. Making `exit` end with `STP` would hook into this.
 
 ## What you see, exactly
 

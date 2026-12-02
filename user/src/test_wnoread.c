@@ -10,9 +10,9 @@
 #define SHM ((volatile unsigned char *)0x2000)
 
 int main(void) {
-	sys_puts("wnoread: before\r\n");
+	puts("wnoread: before");
 	*SHM = 'X';
-	sys_puts("wnoread: after (BAD)\r\n");
-	for (;;) sys_yield();
+	puts("wnoread: after (BAD)");
+	for (;;) sched_yield();
 	return 0;
 }

@@ -6,6 +6,9 @@
 #   tests/run_tests.sh              run every tests/*.test
 #   tests/run_tests.sh shm_share    run one test
 #
+# Spec directives (tests/<name>.test): programs, seconds, input (keys typed,
+# with \\r \\n \\b escapes), and the checks must, mustnot, once, after.
+#
 # For each test: clean build with TEST=<name> (selects that test's processes
 # in os/kernel/src/test_harness.c), write its programs to build/disk.img at
 # the LBAs in the .test file, run the simulator for the given seconds, then
@@ -38,6 +41,7 @@ for t in "${tests[@]}"; do
   programs=$(sed -n 's/^programs: *//p' "$spec")
   seconds=$(sed -n 's/^seconds: *//p' "$spec")
   seconds=${seconds:-3}
+  input=$(sed -n 's/^input: *//p' "$spec")
 
   # 1. Build the kernel and programs for this test
   log=$(mktemp)
@@ -55,7 +59,8 @@ for t in "${tests[@]}"; do
   done
 
   # 3. Run the simulator headless for the test's time
-  rm -f "$IN" "$GPU"; touch "$IN" "$GPU"
+  rm -f "$IN" "$GPU"; touch "$GPU"
+  printf "%b" "$input" > "$IN"     # keys for the test (escapes like \r work)
   "$SIM" -fast -seconds "$seconds" >/dev/null 2>&1
   out=$(mktemp)
   tr -d '\000' < "$GPU" > "$out"

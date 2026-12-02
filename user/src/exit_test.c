@@ -1,5 +1,5 @@
 // ==========================================================================
-// exit_test.c — demo sys_exit; The infinite loop should not run more than twice
+// exit_test.c — demo exit; The infinite loop should not run more than twice
 // ==========================================================================
 #include "include/syslib.h"
 
@@ -7,12 +7,12 @@ int main(void) {
   int i = 0;
 
   while (1) {
-    sys_puts("i=");
-    sys_putc(i + '0');
-    sys_puts("\r\n");
+    fputs("i=", stdout);
+    putchar(i + '0');
+    puts("");
     i++;
     if (i == 2) {
-      sys_puts("Exiting\r\n");
+      puts("Exiting");
       break;
     }
   }

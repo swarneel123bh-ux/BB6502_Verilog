@@ -9,9 +9,9 @@
 #define ACIA_DATA ((volatile unsigned char *)0x8000)
 
 int main(void) {
-	sys_puts("io write: before\r\n");
+	puts("io write: before");
 	*ACIA_DATA = 'Z';
-	sys_puts("io write: after (BAD)\r\n");
-	for (;;) sys_yield();
+	puts("io write: after (BAD)");
+	for (;;) sched_yield();
 	return 0;
 }

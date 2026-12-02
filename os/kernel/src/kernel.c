@@ -9,7 +9,13 @@
 #include "include/kernel.h"
 #include "include/devices.h"
 
+// The ACIA is a serial line, so '\n' goes out as CR LF. The GPU (k_gputc) takes
+// '\n' as is. C-style strings therefore use '\n' everywhere.
 void k_putc(char c) {
+  if (c == '\n') {
+    while (!(*ACIA_STATUS & 0x02));
+    *ACIA_DATA = '\r';
+  }
   while (!(*ACIA_STATUS & 0x02)); // Wait for ACIA TX ready
   *ACIA_DATA = c;
 }

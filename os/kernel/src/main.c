@@ -117,9 +117,9 @@ int main(void) {
 
   // Cooperative multitasking test
   k_print("Loading hello.c\r\n");
-  spawn_bbx(200, 1, 1);    // hello.c at lba 200
+  spawn_bbx(200, 2, 1);    // hello.c at lba 200 (539 bytes: 2 sectors)
   k_print("Loading hello2.c\r\n");
-  spawn_bbx(210, 1, 7);
+  spawn_bbx(210, 2, 7);
   // sys_exit test: prints i=0, i=1, "Exiting", then exits. Takes the last slot,
   // so regtest and disktest below are refused until slots are reused.
   k_print("Loading exit_test.c\r\n");
@@ -132,7 +132,7 @@ int main(void) {
   k_print("Loading regtest.c\r\n");
   spawn_bbx(230, 3, 3);    // regtest.c at lba 230
   k_print("Loading disktest.c\r\n");
-  spawn_bbx(220, 1, 5);    // disktest.c at lba 220 (sys_block_read test)
+  spawn_bbx(220, 2, 5);    // disktest.c at lba 220 (513 bytes: 2 sectors) (sys_block_read test)
 #endif
   k_print("Staring scheduler...\r\n");
   sched_start();           // never returns

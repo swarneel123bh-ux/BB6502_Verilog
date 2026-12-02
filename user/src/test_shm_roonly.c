@@ -12,9 +12,9 @@
 int main(void) {
 	unsigned char v = *SHM;
 	(void)v;
-	sys_puts("shm roonly: read ok\r\n");
+	puts("shm roonly: read ok");
 	*SHM = 'X';
-	sys_puts("shm roonly: wrote (BAD)\r\n");
-	for (;;) sys_yield();
+	puts("shm roonly: wrote (BAD)");
+	for (;;) sched_yield();
 	return 0;
 }

@@ -6,12 +6,12 @@
 int main(void) {
 	int i = 0;
 	while (1) {
-		sys_puts("    Proc2:");
-		sys_putc('0' + i % 10);
-		sys_puts("\r\n");
+		fputs("    Proc2:", stdout);
+		putchar('0' + i % 10);
+		puts("");
 		i ++;
-		// sys_yield();
+		// sched_yield();
 	}
-  sys_exit(0);
+  exit(0);
   return 0;
 }

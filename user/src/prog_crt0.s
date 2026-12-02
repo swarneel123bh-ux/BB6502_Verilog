@@ -8,7 +8,7 @@
 .setcpu "65C02"
 
 .import _main
-.import _sys_exit
+.import _exit
 .export __STARTUP__ : abs = 1
 .include "zeropage.inc"
 
@@ -31,6 +31,6 @@ entry:
         sta sp+1
         cld
         jsr _main
-        jmp _sys_exit
+        jmp _exit
 forever:
         bra forever                 ; trap (no return-to-kernel yet)

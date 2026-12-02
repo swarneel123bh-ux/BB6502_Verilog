@@ -168,12 +168,13 @@ Programs are C files compiled with cc65. They run as processes and talk to the k
 
 | Function | What it does |
 |---|---|
-| `sys_putc(c)` | Prints one character |
-| `sys_puts(s)` | Prints a string |
-| `sys_yield()` | Lets the other processes run |
-| `sys_getc()` | Waits for a key (typed in the monitor window) and returns it |
-| `sys_block_read(lba, buf)` / `sys_block_write(lba, buf)` | Reads or writes one 512-byte disk sector |
-| `sys_exit(code)` | Currently halts the machine |
+| `putchar(c)` | Prints one character |
+| `puts(s)` | Prints a string |
+| `sched_yield()` | Lets the other processes run |
+| `getchar()` | Waits for a key (typed in the monitor window) and returns it |
+| `block_read(lba, buf)` / `block_write(lba, buf)` | Reads or writes one 512-byte disk sector |
+| `exit(code)` | Ends the process; the kernel reports the code |
+| `fgets(s, n, stdin)` | Reads one line from the keyboard into `s` (at most n-1 characters), echoed, backspace works |
 
 The kernel doesn't yet load programs by name, so adding one means editing a few files. The project already does this once for `disktest` (`user/src/disktest.c`, the `PROG3_*` lines); use it as a working reference.
 
@@ -187,11 +188,11 @@ Example: a process called `count` that takes **`disktest`'s place**. Until the k
 int main(void) {
   char c = 'a';
   while (1) {
-    sys_puts("        count:");
-    sys_putc(c);
-    sys_puts("\r\n");
+    fputs("        count:", stdout);
+    putchar(c);
+    puts("");
     c = (c == 'z') ? 'a' : c + 1;
-    sys_yield();          // always yield, or the other processes never run
+    sched_yield();          // always yield, or the other processes never run
   }
   return 0;
 }

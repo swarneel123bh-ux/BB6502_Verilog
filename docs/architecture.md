@@ -49,7 +49,7 @@ sequenceDiagram
     K->>D: spawn_bbx(200,…) hello, (210,…) hello2, (220,…) disktest
     K->>S: sched_start()
     S->>P: load plist[0] SP + page table, JMP ($FFF8) → user mode, RTI
-    P->>S: sys_yield() → BRK #0 → do_yield → next process
+    P->>S: sched_yield() → BRK #0 → do_yield → next process
 ```
 
 Everything before `sched_start` runs in **kernel mode**, where the MMU passes addresses through unchanged. Processes run in **user mode**, where each one sees its own 32 KB through its page table.

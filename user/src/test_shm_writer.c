@@ -15,11 +15,11 @@ int main(void) {
 	for (;;) {
 		unsigned char c = 'A' + (n % 10);
 		*SHM = c;
-		sys_puts("shm writer: wrote ");
-		sys_putc(c);
-		sys_puts("\r\n");
+		fputs("shm writer: wrote ", stdout);
+		putchar(c);
+		puts("");
 		n++;
-		sys_yield();
+		sched_yield();
 	}
 	return 0;
 }

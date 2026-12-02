@@ -41,9 +41,12 @@
 #define OFF_ARG2_HI   (SYS_ABI_BASE + 0x09)
 #define OFF_A_REG     (SYS_ABI_BASE + 0x10)   // byte in/out slot
 
+// Error codes returned in SYS_RET ($33)
 #define ENOSYS  0xFF
+#define EFAULT  2     // buffer is not writable by this process
+#define EINVAL  3     // buffer size is zero
 
-// Syscall numbers
+// Syscall numbers (must match user/src/include/syslib.h)
 enum {
   SYS_YIELD          = 0,  // handled entirely in yield.s; never reaches here
   SYS_EXIT           = 1,  // marks the caller EXITED and switches to the next process
@@ -56,7 +59,8 @@ enum {
   SYS_GETC_NB        = 8,
   SYS_OPEN_FAT       = 9,  // reserved, not implemented (returns ENOSYS)
   SYS_READ_FAT       = 10, // reserved, not implemented (returns ENOSYS)
-  SYS_PROCESS_CREATE = 11  // reserved, not implemented (returns ENOSYS)
+  SYS_PROCESS_CREATE = 11, // reserved, not implemented (returns ENOSYS)
+  SYS_FGETS          = 12  // read one line into a user buffer (see do_fgets)
 };
 
 // ---- address-space helpers --------------------------------------------------
@@ -111,9 +115,80 @@ static void do_getc(void) {
   *u_zp(OFF_RET)   = 0;
 }
 
+// Prints the user's string (no newline added; the user's puts() adds it).
+// Each byte is translated on its own, so a string may cross a 1 KB page.
 static void do_puts(void) {
-  uint16_t va = u_arg(OFF_ARG0_LO, OFF_ARG0_HI);   // user virtual string ptr
-  k_print((char*)u_ptr(va));                        // translate to physical
+  uint16_t va = u_arg(OFF_ARG0_LO, OFF_ARG0_HI);
+  uint8_t c;
+  while ((c = *u_ptr(va)) != 0) {
+    k_putc(c);
+    k_gputc(c);
+    va++;
+  }
+  *u_zp(OFF_RET) = 0;
+}
+
+// True if the current process may write the user page holding virtual address va.
+static uint8_t u_writable(uint16_t va) {
+  uint8_t  vpage = (va >> MMU_PAGE_SHIFT) & (MMU_NPAGES - 1);
+  uint32_t bit   = (uint32_t)1 << vpage;
+  return (plist[plist_idx].mmu_ubits & bit) && (plist[plist_idx].mmu_wbits & bit);
+}
+
+// fgets(buf, n, stream): read one line from the console into the user buffer.
+//   ARG0      = buffer (user virtual address)
+//   ARG1 (lo) = buffer size n, 1..255 (the user stub clamps larger sizes)
+// The line ends at CR or LF. As in C, the newline is kept in the buffer, and
+// the buffer is always 0-terminated, so at most n-1 characters are stored.
+// Backspace and DEL erase the last character, on the screen too.
+// Typed characters are echoed on the ACIA and the GPU.
+// Every byte is translated and permission-checked on its own, so a line may
+// cross a 1 KB page. Returns EFAULT if a byte lands on a page the process
+// cannot write (bytes before it are already stored).
+//
+// Note: waiting for a key here busy-waits with IRQs masked (as do_getc does),
+// so other processes do not run until the line is complete.
+static void do_fgets(void) {
+  uint16_t va  = u_arg(OFF_ARG0_LO, OFF_ARG0_HI);
+  uint8_t  max = *u_zp(OFF_ARG1_LO);
+  uint8_t  len = 0;
+  uint8_t  c;
+
+  if (max == 0) {
+    *u_zp(OFF_RET) = EINVAL;
+    return;
+  }
+
+  while (len + 1 < max) {                  // keep one byte for the 0 terminator
+    while (!(*ACIA_STATUS & 0x01));        // wait for a key (bit0 = RX has data)
+    c = *ACIA_DATA;
+    if (c == '\r') c = '\n';
+
+    if (c == '\b' || c == 0x7F) {          // erase the last character
+      if (len > 0) {
+        len--;
+        k_putc('\b'); k_putc(' '); k_putc('\b');
+        k_gputc('\b'); k_gputc(' '); k_gputc('\b');
+      }
+      continue;
+    }
+
+    if (!u_writable(va + len)) {
+      *u_zp(OFF_RET) = EFAULT;
+      return;
+    }
+    *(u_ptr(va + len)) = c;
+    k_putc(c);
+    k_gputc(c);
+    len++;
+    if (c == '\n') break;
+  }
+
+  if (!u_writable(va + len)) {
+    *u_zp(OFF_RET) = EFAULT;
+    return;
+  }
+  *(u_ptr(va + len)) = 0;
   *u_zp(OFF_RET) = 0;
 }
 
@@ -156,6 +231,7 @@ void syscall_dispatch(void) {
     case SYS_BLOCK_READ:   do_block_read();  break;
     case SYS_BLOCK_WRITE:  do_block_write(); break;
     case SYS_GETC_NB:      do_getc_nb();     break;
+    case SYS_FGETS:        do_fgets();       break;
     case SYS_OPEN_FAT:
     case SYS_READ_FAT:     do_enosys();      break;
     default:               *u_zp(OFF_RET) = ENOSYS; break;
