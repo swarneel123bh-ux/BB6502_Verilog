@@ -70,7 +70,7 @@ Addresses below are the defaults (`SYS_ABI_BASE` = `$30`).
 | 4 | `fputs(s, stream)` | `ARG0` = string | Printed on ACIA + GPU, no newline. The user `puts()` makes this call and then a PUTC of `\n` |
 | 5 | `block_read(lba, buf)` | `ARG0` = LBA, `ARG1` = buffer | `$33` = 0 OK / 1 error |
 | 6 | `block_write(lba, buf)` | `ARG0` = LBA, `ARG1` = buffer | `$33` = 0 OK / 1 error |
-| 7 | `SYS_EXEC` | — | Reserved: `ENOSYS` ($FF) |
+| 7 | `spawn(lba, nblocks)` | `ARG0` = LBA, `ARG1` lo = sectors | Loads the program into a new process slot; the caller keeps running. `$33` = 0 and `$40` = the new slot, or `$33` = 3 `EINVAL` (0 sectors, or LBA above 255) / 4 `EAGAIN` (no free slot, or the program could not be loaded). The user stub returns the slot, or -1 |
 | 8 | `getchar_nb()` | — | `$40` = key and `$33` = 0, or `$33` = 1 if no key (the user stub returns -1) |
 | 12 | `fgets(s, n, stream)` | `ARG0` = buffer, `ARG1` lo = n (1–255) | Reads one line into the buffer (newline kept, 0-terminated), echoed on ACIA + GPU. Backspace erases. `$33` = 0 OK, 2 `EFAULT` (buffer not writable), 3 `EINVAL` (n = 0). See below |
 | 9–11 | `OPEN_FAT`, `READ_FAT`, `PROCESS_CREATE` | — | Reserved: `ENOSYS` |

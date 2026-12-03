@@ -27,6 +27,7 @@ Each test has three parts:
 | `fgets` | `fgets` splits a long line across calls, keeps the newline, and handles backspace |
 | `api` | The renamed API: `puts`, `putchar`, `getchar_nb` (-1 with no input), and `exit(7)` |
 | `string` | `strcmp` gives a signed difference (0 only when equal); `strtok` splits, keeps the last token, returns NULL when done |
+| `spawn` | A user program spawns two processes and gets slots 2 and 3; 0 sectors, an LBA above 255 and a full table return -1; the spawned programs run |
 
 The programs write to virtual `$2000` (virtual page 8). The kernel decides
 what that address maps to for each test.

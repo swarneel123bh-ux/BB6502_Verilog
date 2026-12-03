@@ -1,0 +1,14 @@
+# spawn: test_spawn (slot 1) loads hello into slots 2 and 3. Bad arguments
+# (0 sectors, an LBA above 255) and a full table must return -1, and both
+# hellos must run.
+programs: test_spawn 240
+seconds: 3
+once: spawn: start
+once: spawn: zero blocks=-1
+once: spawn: lba 300=-1
+once: spawn: first=2
+once: spawn: second=3
+once: spawn: full=-1
+once: spawn: done
+must: Proc1:
+mustnot: Killed process

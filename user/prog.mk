@@ -18,7 +18,7 @@ IDLE_OBJS := $(PROG_COMMON) $(BUILD_DIR)/prog_idle.o
 .PHONY: all syslib clean
 # Isolation-test programs (src/test_<name>.c -> build/test_<name>.bbx). tests/run_tests.sh
 # writes them to the disk at the LBAs in each tests/<name>.test file.
-TEST_NAMES := test_shm_writer test_shm_reader test_shm_roonly test_wnoread test_io_write test_io_read test_fgets test_api test_string
+TEST_NAMES := test_shm_writer test_shm_reader test_shm_roonly test_wnoread test_io_write test_io_read test_fgets test_api test_string test_spawn
 TEST_BBX_ALL := $(addprefix $(BUILD_DIR)/,$(addsuffix .bbx,$(TEST_NAMES)))
 
 all: $(PROG_BBX) $(PROG2_BBX) $(PROG3_BBX) $(REG_BBX) $(FAULT_BBX) $(IDLE_BBX) $(EXIT_BBX) $(TEST_BBX_ALL)

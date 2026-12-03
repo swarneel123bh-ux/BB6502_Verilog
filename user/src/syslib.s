@@ -23,6 +23,7 @@
 .export _sched_yield
 .export _block_read
 .export _block_write
+.export _spawn
 
 ; These are STILL in program zp (user mode, not in real hardware zp).
 ; SYS_ABI_BASE / SYS_ABI_SIZE come from common.mk (ca65 -D); the offsets
@@ -198,14 +199,8 @@ _exit:
 ; void sched_yield(void)
 ; ------------------------------------------------------------
 _sched_yield:
-    ; pha	; Don't push anymore to maintain continuity with irq path and brk path yields
-    ; phx
-    ; phy
     brk
     .byte 0
-    ; ply
-    ; plx
-    ; pla
     rts
 
 ; ------------------------------------------------------------
@@ -260,4 +255,39 @@ _block_write:
 
     lda SYS_RET
     ldx #0
+    rts
+
+; ------------------------------------------------------------
+; int spawn(uint16_t lba, uint8_t nblocks)
+; Loads nblocks sectors from lba into a new process. Returns its slot
+; number, or -1 (A/X = $FFFF) if the kernel refused (bad arguments, no
+; free slot, or the program could not be loaded).
+; cc65 stack: lba; nblocks is in A.
+; ------------------------------------------------------------
+_spawn:
+    sta SYS_ARG1_LO             ; nblocks
+
+    jsr popax
+    sta SYS_ARG0_LO
+    stx SYS_ARG0_HI
+
+    pha
+    phx
+    phy
+
+    brk
+    .byte 7
+
+    ply
+    plx
+    pla
+
+    lda SYS_RET                 ; check the status first: on failure the
+    bne @fail                   ; kernel does not write SYS_A_REG
+    lda SYS_A_REG               ; slot number
+    ldx #0
+    rts
+@fail:
+    lda #$FF
+    tax
     rts

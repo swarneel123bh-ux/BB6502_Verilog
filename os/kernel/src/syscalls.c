@@ -44,7 +44,8 @@
 // Error codes returned in SYS_RET ($33)
 #define ENOSYS  0xFF
 #define EFAULT  2     // buffer is not writable by this process
-#define EINVAL  3     // buffer size is zero
+#define EINVAL  3     // bad argument (fgets: size 0; spawn: 0 blocks or LBA > 255)
+#define EAGAIN  4     // spawn: no free slot, or the program could not be loaded
 
 // Syscall numbers (must match user/src/include/syslib.h)
 enum {
@@ -55,7 +56,7 @@ enum {
   SYS_PUTS           = 4,
   SYS_BLOCK_READ     = 5,
   SYS_BLOCK_WRITE    = 6,
-  SYS_EXEC           = 7,  // reserved, not implemented (returns ENOSYS)
+  SYS_SPAWN          = 7,  // load a program into a new slot (see do_spawn)
   SYS_GETC_NB        = 8,
   SYS_OPEN_FAT       = 9,  // reserved, not implemented (returns ENOSYS)
   SYS_READ_FAT       = 10, // reserved, not implemented (returns ENOSYS)
@@ -218,6 +219,32 @@ static void do_getc_nb(void) {
   }
 }
 
+// spawn(lba, nblocks): load a program into a new process slot.
+//   ARG0      = disk sector (LBA) of the BBX image
+//   ARG1 (lo) = number of 512-byte sectors to load
+// On success: A_REG = the new slot, RET = 0. The new process is WAITING and
+// starts at its next turn; the caller returns from the syscall as usual.
+// On failure A_REG is left alone and RET is EINVAL (0 sectors, or an LBA that
+// doesn't fit PROCESS.lba, which is one byte) or EAGAIN (spawn_bbx failed).
+static void do_spawn(void) {
+  uint16_t lba = u_arg(OFF_ARG0_LO, OFF_ARG0_HI);
+  uint8_t nblocks = *u_zp(OFF_ARG1_LO);
+  uint8_t slot;
+
+  if (nblocks == 0 || lba > 0xFF) {
+    *u_zp(OFF_RET) = EINVAL;
+    return;
+  }
+
+  slot = spawn_bbx(lba, nblocks);
+  if (slot == SPAWN_FAILED) {
+    *u_zp(OFF_RET) = EAGAIN;
+    return;
+  }
+  *u_zp(OFF_A_REG) = slot;
+  *u_zp(OFF_RET)   = 0;
+}
+
 static void do_enosys(void) {
   *u_zp(OFF_RET) = ENOSYS;
 }
@@ -232,6 +259,7 @@ void syscall_dispatch(void) {
     case SYS_BLOCK_WRITE:  do_block_write(); break;
     case SYS_GETC_NB:      do_getc_nb();     break;
     case SYS_FGETS:        do_fgets();       break;
+    case SYS_SPAWN:        do_spawn();       break;
     case SYS_OPEN_FAT:
     case SYS_READ_FAT:     do_enosys();      break;
     default:               *u_zp(OFF_RET) = ENOSYS; break;

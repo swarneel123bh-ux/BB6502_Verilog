@@ -74,6 +74,11 @@ void test_spawn(void) {
 	// strcmp and strtok on the target (see tests/string.test)
 	spawn_bbx(240, 4);	// plist[1]: test_string (1725 bytes: 4 sectors)
 
+#elif defined(TEST_spawn)
+	// spawn from user mode: test_spawn fills slots 2 and 3 with hello
+	// (see tests/spawn.test)
+	spawn_bbx(240, 2);	// plist[1]: test_spawn (2 sectors)
+
 #elif defined(TEST_wnoread)
 	// Write right without the user (read) right: any access must fault
 	spawn_bbx(240, 1);	// plist[1]: test_wnoread
