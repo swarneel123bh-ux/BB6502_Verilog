@@ -38,17 +38,10 @@ Everything else in the window reads as `$FF` and ignores writes.
 | Physical pages | Range | Used by |
 |---|---|---|
 | 0–7 | `$0000-$1FFF` | **Kernel**: zero page (`$00-$1F` cc65, `$30-$55` fixed slots, `$FE/$FF` BRK handler pointer), stack `$0100`, kernel code and data `$0200-` (the image is padded to `$1FFF`, 8 KB). |
-| 8–11 | `$2000-$2FFF` | Free for user programs (allocator; the old `base` layout below no longer applies) |
-| 12–19 | `$3000-$4FFF` | `hello2` (base 3) |
-| 20–27 | `$5000-$6FFF` | `disktest` (base 5) |
+| 8–27 | `$2000-$6FFF` | User programs. `alloc_page` (`page_alloc.c`) hands these out first-fit at spawn time; `exit` and a fault give them back. |
 | 28–31 | `$7000-$7FFF` | **Kernel high page** (`KHIGH` in `kernel.cfg`): process table `plist` at `$7000`, disk buffer `block_buf` at `$7100`, and the kernel's cc65 C stack growing down from `$7EFF` |
 
-`spawn_bbx`'s `base` still names a 4 KB block, as before the MMU moved to 1 KB pages. The kernel maps the process's old 4 KB virtual page k (1 KB pages 4k..4k+3) to the four 1 KB physical pages of block `(base + k) & 7`, so every byte lands where it did with 4 KB pages. With base 1, virtual `$0000-$0FFF` → physical pages 4–7 and virtual `$1000-$1FFF` → 8–11. The `& 7` wraps around: with base 3, virtual `$5000-$7FFF` maps onto physical `$0000-$2FFF`. `sched_start` also sets every user-access and write bit, so **processes are not isolated** from each other or from the kernel yet. A page allocator is the next step.
-
-One collision already happens:
-- Each process's cc65 software stack starts at virtual `$7EFF`, which maps to the 4 KB block `base - 1`.
-- For `hello` (base 1) that's the kernel's block: its C stack lands at physical `$0EFF`, in the free tail of the kernel's page 3.
-- That's harmless now that `plist` and `block_buf` live in the high page, but it caps kernel growth at about `$0E00` until each process gets its own pages.
+Each process gets its own pages and sees only those (user and write bits per virtual page, restored on every switch). A process can't reach another process's pages, the kernel's, or the I/O window; trying it raises an NMI and the kernel kills the process.
 
 ## Inside a process (virtual addresses)
 

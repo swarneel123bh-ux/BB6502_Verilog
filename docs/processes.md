@@ -19,9 +19,11 @@ Source: `os/kernel/src/proc.c`, `yield.s`, `include/proc.h`.
 
 `yield.s` uses the offsets 0, 13 and 14 directly, and indexes the table with `plist_idx << 6`. If you change the struct, change both. `proc.h` has a compile-time check that the size stays 64 bytes.
 
-## Loading: `spawn_bbx(lba, nblocks, base)`
+## Loading: `spawn_bbx(lba, nblocks)`
 
-1. Builds the page table. `base` names a 4 KB block of RAM, as before 1 KB pages, so virtual 1 KB page i gets the matching quarter of block `(base + (i >> 2)) & 7`: `ppn[i] = (((base + (i >> 2)) & 7) << 2) | (i & 3)`.
+Returns the new slot number, or `SPAWN_FAILED` (`$FF`) when the table is full or the program can't be loaded.
+
+1. Builds the page table. `alloc_page` (`page_alloc.c`) takes free physical pages from 8–27: one for virtual page 0 (zero page and hardware stack), then enough for the image and its cc65 stack from virtual page 4 (`$1000`). Only these pages get user and write rights.
 2. Reads sector `lba` and checks the `BX` magic. Takes the entry point from header bytes 4–5.
 3. Copies `nblocks` sectors to virtual `$1000 + 512·b`. It does this by **physical** address, `(ppn[va >> 10] << 10) | (va & $3FF)`, because the kernel runs untranslated.
 4. Builds an RTI frame on the new process's stack page (physical `(ppn[0] << 10) + $01FD`): status `$20` (I clear), then PCL and PCH of the entry point. It sets `SP = $FC`.
@@ -29,7 +31,7 @@ Source: `os/kernel/src/proc.c`, `yield.s`, `include/proc.h`.
 
 ## Starting: `sched_start()`
 
-Selects `plist[0]` and sets all 32 `u_bits` and `w_bits` (4 bytes of `$FF` each). It loads that process's SP and page table, then `JMP ($FFF8)`. `ret_user_mode` switches to user mode and does `RTI`, which pops the frame `spawn_bbx` built, so the process starts at its entry point.
+Selects `plist[0]`. It loads that process's SP, page table and user/write bits, then `JMP ($FFF8)`. `ret_user_mode` switches to user mode and does `RTI`, which pops the frame `spawn_bbx` built, so the process starts at its entry point.
 
 ## Switching: `sched_yield()` → `do_yield`
 
@@ -68,7 +70,7 @@ The preempt and yield cost is almost all the page-table save and restore. Syscal
 
 - At most 4 processes. `spawn_bbx` refuses more.
 - `exit()` ends the process: its pages are freed and the slot is marked EXITED.
-- No isolation. `base + k` wraps around, and every user page is accessible and writable (see [memory-map.md](memory-map.md#physical-ram-32-kb--32-pages-of-1-kb)). `main.c` gives regtest blocks 3–5 and disktest block 5, so the two overlap in physical RAM. They run correctly today, but this is luck, not isolation. Moving disktest to block 6 hung the boot: its buffer sits at virtual `$118A`, which maps to physical block 7, where the kernel keeps its process table and disk buffer. The 512-byte disk read overwrote the process table. Only the page allocator can fix this, by mapping each process only onto frames it owns.
+- Slots are not reused yet: `spawn_bbx` always takes `plist[nprocs]`, so after 4 spawns it refuses, even if earlier processes have exited.
 - The kernel decides what to load in `main.c`, by fixed sector number. There is no shell and no loading by file name yet.
 
 ## Register test

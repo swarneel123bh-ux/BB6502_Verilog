@@ -178,7 +178,7 @@ Programs are C files compiled with cc65. They run as processes and talk to the k
 
 The kernel doesn't yet load programs by name, so adding one means editing a few files. The project already does this once for `disktest` (`user/src/disktest.c`, the `PROG3_*` lines); use it as a working reference.
 
-Example: a process called `count` that takes **`disktest`'s place**. Until the kernel has a page allocator, `spawn_bbx` hands out memory in fixed 4 KB blocks. Each process uses blocks `base` and `base + 1`, and they're all taken right now: the kernel 0 and 7, hello 1–2, hello2 3–4, disktest 5–6. So a new program has to replace one.
+Example: a process called `count` that takes **`disktest`'s place**. Memory isn't the problem: the page allocator gives every process its own pages. Process slots are: the table holds 4 and `main.c` already tries to fill more than that, so a new program has to replace one.
 
 **1. Write the program**: `user/src/count.c`
 
@@ -201,7 +201,7 @@ int main(void) {
 **2. Give it a file name and a disk location** in `common.mk`, next to `PROG3_*`:
 
 ```make
-PROG4_LBA := 230
+PROG4_LBA := 260
 PROG4_BBX := $(BUILD_DIR)/count.bbx
 ```
 
@@ -224,13 +224,13 @@ The recipe line must start with a **tab**, not spaces. Keep `$(LD65_PROG_FLAGS)`
 	@dd if=$(PROG4_BBX) of=$@ bs=512 seek=$(PROG4_LBA) conv=notrunc status=none
 ```
 
-**5. Start it.** In `os/kernel/src/main.c`, replace the `disktest` line `spawn_bbx(220, 1, 5);` with:
+**5. Start it.** In `os/kernel/src/main.c`, replace the `disktest` line `spawn_bbx(220, 2);` with:
 
 ```c
-  spawn_bbx(230, 1, 5);    // count.c at lba 230, physical pages from 5
+  spawn_bbx(260, 1);    // count.c at lba 260
 ```
 
-The arguments are: disk sector, number of sectors to load (1 is enough while `build/count.bbx` is at most 512 bytes; the demos are 240–400), and `base`, the first 4 KB block. 5 is the base `disktest` used; the demos use 1 and 3. At most 4 processes are supported.
+The arguments are the disk sector and the number of sectors to load (1 is enough while `build/count.bbx` is at most 512 bytes; check with `wc -c`, and round up to 512). `spawn_bbx` returns the slot number, or `SPAWN_FAILED`. At most 4 processes are supported.
 
 **6. Rebuild and run:**
 

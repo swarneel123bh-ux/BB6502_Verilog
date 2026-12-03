@@ -37,11 +37,13 @@ extern uint8_t nprocs;
 
 void process_init(void);
 void dispatch_current_process(void);
-uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base);
+// Loads a BBX program into a new slot and marks it WAITING. Returns the slot
+// number (0..3), or SPAWN_FAILED.
+#define SPAWN_FAILED 0xFF
+uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks);
 void schedule_process(void);	// For now, unused
 extern void sched_start(void);
 void mark_curr_proc_dead(void);	// proc.c: state -> KILLED, prints the process index
-void mark_curr_proc_dead(void);
 // void process_set_current(uint8_t index);
 // Assembly functions
 //extern void process_save(PROCESS* p);

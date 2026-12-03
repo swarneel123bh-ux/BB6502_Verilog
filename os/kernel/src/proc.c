@@ -6,15 +6,12 @@
 // on its stack page and marks it WAITING. schedule_process picks the next
 // WAITING process after plist_idx. The context switch itself is in yield.s.
 //
-// Memory (1 KB MMU pages, 32 per address space): `base` still names a
-// 4 KB block of physical RAM, as before the MMU moved to 1 KB pages.
-// spawn_bbx maps old 4 KB virtual page k to the four 1 KB physical pages
-// of block (base + k) & 7, so every byte lands where it used to.
-//
-// Known limitation: `base + k` wraps (e.g. base 3 maps virtual $5000-$7FFF
-// onto physical $0000-$2FFF, the kernel's), and sched_start opens every
-// page to user mode. There is no isolation between processes or from the
-// kernel yet; a page allocator is the next step.
+// Memory (1 KB MMU pages, 32 per address space): spawn_bbx gets the
+// process's own physical pages from the page allocator (page_alloc.c):
+// one for virtual page 0 (zero page and hardware stack), then the program
+// image and its cc65 stack from virtual page 4 ($1000). Only those pages
+// get user and write rights, so a process can't reach another process's
+// pages or the kernel's.
 // ==========================================================================
 #include <stdint.h>
 #include "include/proc.h"
@@ -60,7 +57,8 @@ void schedule_process(void) {
   plist_idx = 0;                        // nothing else waiting: idle
 }
 
-uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
+// Returns the new process's slot number, or SPAWN_FAILED (proc.h).
+uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks) {
   PROCESS *p;
   uint16_t b, entry, virt_addr, phys, stack_top;
   uint8_t i;
@@ -69,7 +67,7 @@ uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
 
   if (nprocs >= 4) {
     k_print("spawn: too many procs\r\n");
-    return 1;
+    return SPAWN_FAILED;
   }
   p = &plist[nprocs];
 
@@ -86,8 +84,7 @@ uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
   k_print("alloc_page: returned\n");
   if (ret) {
   	k_print("alloc_page: Returned FAILURE\n");
-   	while (1);
-  	return FAILURE;
+  	return SPAWN_FAILED;
   }
 
   // Write the stuff to the allocated pages
@@ -95,8 +92,7 @@ uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
   k_print("write_page: returned\n");
   if (ret) {
  		k_print("write_page: Returned FAILURE\n");
-  	while (1);
-  	return FAILURE;
+  	return SPAWN_FAILED;
   }
 
   // This can only be done AFTER the pages have been alloced.
@@ -123,5 +119,5 @@ uint8_t spawn_bbx(uint32_t lba, uint16_t nblocks, uint8_t base) {
   f[2] = (uint8_t)(entry >> 8);   // PCH
 
   nprocs++;
-  return 0;
+  return nprocs - 1;              // the slot just filled
 }

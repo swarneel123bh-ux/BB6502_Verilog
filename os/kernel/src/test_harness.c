@@ -31,52 +31,52 @@ static void map_page(PROCESS *p, uint8_t vpage, uint8_t ppn, uint8_t u, uint8_t 
 
 void test_spawn(void) {
 	// Slot 0 is the idle process in every test (it must never be killed)
-	spawn_bbx(150, 1, 0);
+	spawn_bbx(150, 1);
 
 #if defined(TEST_faulttest)
 	// An unowned write: the process must be killed, and "after" never prints
-	spawn_bbx(240, 1, 0);	// plist[1]: faulttest
+	spawn_bbx(240, 1);	// plist[1]: faulttest
 
 #elif defined(TEST_shm_share)
 	// Writer (read-write) and reader (read-only) share one page
-	spawn_bbx(240, 1, 0);	// plist[1]: test_shm_writer
-	spawn_bbx(250, 1, 0);	// plist[2]: test_shm_reader
+	spawn_bbx(240, 2);	// plist[1]: test_shm_writer (525 bytes: 2 sectors)
+	spawn_bbx(250, 1);	// plist[2]: test_shm_reader
 	map_page(&plist[1], TEST_VPAGE, TEST_PPN, 1, 1);
 	map_page(&plist[2], TEST_VPAGE, TEST_PPN, 1, 0);
 
 #elif defined(TEST_exit)
 	// exit_test exits with code 7 after two lines; hello must keep running
-	spawn_bbx(250, 1, 0);	// plist[1]: exit_test
-	spawn_bbx(200, 2, 1);	// plist[2]: hello (2 sectors)
+	spawn_bbx(250, 1);	// plist[1]: exit_test
+	spawn_bbx(200, 2);	// plist[2]: hello (2 sectors)
 
 #elif defined(TEST_shm_ro_write)
 	// Writer (read-write) and a process that only has read rights on the
 	// shared page. Its write must fault and kill it; the writer must go on.
-	spawn_bbx(240, 1, 0);	// plist[1]: test_shm_writer
-	spawn_bbx(250, 1, 0);	// plist[2]: test_shm_roonly
+	spawn_bbx(240, 2);	// plist[1]: test_shm_writer (525 bytes: 2 sectors)
+	spawn_bbx(250, 1);	// plist[2]: test_shm_roonly
 	map_page(&plist[1], TEST_VPAGE, TEST_PPN, 1, 1);
 	map_page(&plist[2], TEST_VPAGE, TEST_PPN, 1, 0);
 
 #elif defined(TEST_io_write) || defined(TEST_io_read)
 	// A user program that touches the I/O window, and hello as a survivor
-	spawn_bbx(240, 1, 0);	// plist[1]: test_io_write or test_io_read
-	spawn_bbx(200, 2, 1);	// plist[2]: hello (2 sectors)
+	spawn_bbx(240, 1);	// plist[1]: test_io_write or test_io_read
+	spawn_bbx(200, 2);	// plist[2]: hello (2 sectors)
 
 #elif defined(TEST_fgets)
 	// One process reads lines from the keyboard (see tests/fgets.test)
-	spawn_bbx(240, 2, 0);	// plist[1]: test_fgets (2 sectors)
+	spawn_bbx(240, 2);	// plist[1]: test_fgets (2 sectors)
 
 #elif defined(TEST_api)
 	// The user API: getchar_nb, puts, putchar and exit(7) (see tests/api.test)
-	spawn_bbx(240, 1, 0);	// plist[1]: test_api
+	spawn_bbx(240, 1);	// plist[1]: test_api
 
 #elif defined(TEST_string)
 	// strcmp and strtok on the target (see tests/string.test)
-	spawn_bbx(240, 4, 0);	// plist[1]: test_string (1725 bytes: 4 sectors)
+	spawn_bbx(240, 4);	// plist[1]: test_string (1725 bytes: 4 sectors)
 
 #elif defined(TEST_wnoread)
 	// Write right without the user (read) right: any access must fault
-	spawn_bbx(240, 1, 0);	// plist[1]: test_wnoread
+	spawn_bbx(240, 1);	// plist[1]: test_wnoread
 	map_page(&plist[1], TEST_VPAGE, TEST_PPN, 0, 1);
 
 #else

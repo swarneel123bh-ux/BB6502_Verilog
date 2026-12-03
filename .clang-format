@@ -1,0 +1,4 @@
+# cc65 code: clang-format breaks cc65 pragmas (it turns bss-name into
+# "bss - name") and reflows the aligned comments, so keep it off here.
+DisableFormat: true
+SortIncludes: Never

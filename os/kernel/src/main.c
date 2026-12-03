@@ -113,26 +113,21 @@ int main(void) {
 #else
   // Slot 0: the idle process. It runs only when nothing else is waiting.
   k_print("Loading idle.c\r\n");
-  spawn_bbx(150, 1, 0);    // idle.c at lba 150
+  spawn_bbx(150, 1);    // idle.c at lba 150
 
   // Cooperative multitasking test
   k_print("Loading hello.c\r\n");
-  spawn_bbx(200, 2, 1);    // hello.c at lba 200 (539 bytes: 2 sectors)
+  spawn_bbx(200, 2);    // hello.c at lba 200 (539 bytes: 2 sectors)
   k_print("Loading hello2.c\r\n");
-  spawn_bbx(210, 2, 7);
+  spawn_bbx(210, 2);
   // sys_exit test: prints i=0, i=1, "Exiting", then exits. Takes the last slot,
   // so regtest and disktest below are refused until slots are reused.
   k_print("Loading exit_test.c\r\n");
-  spawn_bbx(250, 1, 0);    // exit_test.c at lba 250
-  // hello2.c (lba 210) is replaced by the register test (regtest.c, 3 sectors, lba 230).
-  // regtest takes blocks 3-5 and disktest uses block 5, so the two overlap physically.
-  // This runs correctly today, but processes are not isolated until the page allocator
-  // lands (see os/kernel/src/proc.c, "Known limitation"). Moving disktest to block 6
-  // hung the boot: disktest's buffer maps onto the kernel's process table (block 7).
+  spawn_bbx(250, 1);    // exit_test.c at lba 250
   k_print("Loading regtest.c\r\n");
-  spawn_bbx(230, 3, 3);    // regtest.c at lba 230
+  spawn_bbx(230, 3);    // regtest.c at lba 230
   k_print("Loading disktest.c\r\n");
-  spawn_bbx(220, 2, 5);    // disktest.c at lba 220 (513 bytes: 2 sectors) (sys_block_read test)
+  spawn_bbx(220, 2);    // disktest.c at lba 220 (513 bytes: 2 sectors) (sys_block_read test)
 #endif
   k_print("Staring scheduler...\r\n");
   sched_start();           // never returns
